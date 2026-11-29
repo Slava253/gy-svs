@@ -17,15 +17,17 @@ body{background:#eef2f7;min-height:100vh;display:flex;justify-content:center;ali
 .header{background:linear-gradient(135deg,#0b1e3a,#1a3359);color:#fff;padding:16px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
 .logo h1{font-size:1.7rem;font-weight:800;background:linear-gradient(to right,#fff,#c3d4ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .logo p{font-size:.72rem;opacity:.7;-webkit-text-fill-color:#a9c2ff;margin-top:2px}
-.user-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.1);padding:8px 18px;border-radius:50px;font-size:.82rem;display:flex;align-items:center;gap:10px}
+.user-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.1);padding:8px 18px;border-radius:50px;font-size:.82rem;display:flex;align-items:center;gap:8px}
 .user-chip button{background:rgba(255,255,255,.15);border:none;color:#fff;padding:5px 14px;border-radius:30px;cursor:pointer;font-size:.72rem;font-weight:600;transition:.2s}
 .user-chip button:hover{background:rgba(255,255,255,.3)}
+.user-chip .avatar-mini{width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.4)}
 
 .main{padding:26px 32px;max-height:90vh;overflow-y:auto}
 
 .card{background:#fff;border-radius:24px;border:1px solid #e8eef6;box-shadow:0 4px 18px rgba(11,30,58,.04);padding:22px 26px;margin-bottom:20px}
 .card-title{font-size:1.25rem;font-weight:700;color:#0b1e3a;border-left:5px solid #f6b83d;padding-left:16px;margin-bottom:18px;display:flex;align-items:center;gap:10px}
 .badge{background:#eef4ff;color:#1a3359;border-radius:40px;padding:4px 14px;font-size:.68rem;font-weight:600;display:inline-block}
+.badge-warn{background:#fff3cd;color:#856404}
 
 .fg{margin-bottom:14px}
 label{display:block;font-size:.75rem;font-weight:600;color:#4a5f7a;margin-bottom:5px}
@@ -36,7 +38,6 @@ select option{background:#1a3359;color:#fff}
 
 .btn{padding:10px 22px;border-radius:50px;border:none;font-weight:700;cursor:pointer;font-size:.85rem;transition:.2s;background:#1a3359;color:#fff}
 .btn:hover{background:#0e2442;transform:translateY(-1px);box-shadow:0 6px 16px rgba(26,51,89,.25)}
-.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .btn-gold{background:#f6b83d;color:#1a1a2e}
 .btn-gold:hover{background:#e0a52b}
 .btn-green{background:#2e9e4f;color:#fff}
@@ -49,6 +50,7 @@ select option{background:#1a3359;color:#fff}
 .btn-sm{padding:5px 14px;font-size:.72rem;border-radius:30px}
 
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .grid-prod{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .prod{background:#f8faff;border-radius:20px;border:1px solid #eef2f8;padding:12px;text-align:center;cursor:pointer;transition:.2s}
 .prod:hover{background:#eff4fc;transform:translateY(-2px);box-shadow:0 8px 20px rgba(11,30,58,.08)}
@@ -86,7 +88,7 @@ select option{background:#1a3359;color:#fff}
 .qr-ph{color:#a9b8cc;font-size:.9rem;text-align:center;padding:24px}
 
 .overlay{position:fixed;inset:0;background:rgba(6,16,33,.7);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px}
-.modal{background:#fff;border-radius:26px;padding:26px;max-width:460px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+.modal{background:#fff;border-radius:26px;padding:26px;max-width:540px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,.3)}
 .modal h3{color:#0b1e3a;margin-bottom:16px;font-size:1.15rem}
 .modal-x{float:right;background:none;border:none;color:#8a9bb0;font-size:1.4rem;cursor:pointer}
 .photo-view{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;cursor:pointer}
@@ -115,11 +117,6 @@ select option{background:#1a3359;color:#fff}
 .li .lname{font-weight:700;font-size:.88rem}
 .li .ldesc{font-size:.72rem;color:#7a8a9e;margin-top:2px}
 
-.scan-box{background:#000;border-radius:16px;overflow:hidden;position:relative;min-height:280px;display:flex;align-items:center;justify-content:center;margin:12px 0}
-.scan-box video{width:100%;display:block}
-.scan-frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;height:200px;border:3px solid #f6b83d;border-radius:16px;box-shadow:0 0 0 4000px rgba(0,0,0,.45);pointer-events:none}
-.scan-btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.scan-btns button{flex:1;padding:10px;border-radius:30px;border:none;font-weight:700;cursor:pointer;font-size:.78rem;min-width:110px}
 .scan-input{display:flex;gap:8px;margin:10px 0}
 .scan-input input{flex:1;font-family:monospace}
 
@@ -131,20 +128,21 @@ select option{background:#1a3359;color:#fff}
 .empty{text-align:center;padding:28px;color:#a9b8cc;background:#f8faff;border-radius:18px;font-size:.88rem}
 .photo-preview{max-width:100%;max-height:180px;border-radius:12px;margin-top:8px;display:block}
 
-.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.role-card{background:#f8faff;border:2px solid #e8eef6;border-radius:22px;padding:22px 14px;text-align:center;cursor:pointer;transition:.25s;text-decoration:none;color:#0b1e3a;display:block}
-.role-card:hover{transform:translateY(-4px);border-color:#1a3359;box-shadow:0 12px 30px rgba(11,30,58,.1)}
-.role-card .ic{font-size:2.4rem;margin-bottom:8px;display:block}
-.role-card .rn{font-weight:800;font-size:.95rem}
-.role-card .rd{font-size:.68rem;color:#7a8a9e;margin-top:3px}
-.role-card.full{grid-column:span 3}
-@media(max-width:640px){.grid2{grid-template-columns:1fr}.role-grid{grid-template-columns:1fr 1fr}.role-card.full{grid-column:span 2}.main{padding:18px}}
+.doc-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;font-size:.82rem}
+.doc-field-grid div{color:#7a8a9e}
+.doc-field-grid div span{color:#1a3359;font-weight:600;margin-left:4px}
+
+.avatar-circle{width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid #f6b83d;margin:0 auto;display:block}
+.avatar-placeholder{width:120px;height:120px;border-radius:50%;background:#e6edf6;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:2.5rem;color:#a9b8cc;border:4px dashed #c3d4ec}
+
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}.main{padding:18px}.modal{padding:20px}}
 @media(max-width:400px){.grid-prod{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
 </style>
 </head>
 <body>
 <div id="app">
 
+<!-- LOGIN -->
 <div id="loginScreen">
   <div class="app">
     <div class="header">
@@ -154,35 +152,49 @@ select option{background:#1a3359;color:#fff}
     <div class="main">
       <div class="card" style="max-width:440px;margin:0 auto">
         <div class="card-title">Авторизация</div>
-        <div class="fg"><label>Логин</label><input id="loginInput" placeholder="Введите логин" autocomplete="off"></div>
-        <div class="fg"><label>Пароль</label><input id="passInput" type="password" placeholder="Введите пароль" autocomplete="off"></div>
+        <div class="fg">
+          <label>Логин</label>
+          <input id="loginInput" placeholder="Телефон для граждан / слово для правительства" autocomplete="off">
+        </div>
+        <div class="fg">
+          <label>Пароль</label>
+          <input id="passInput" type="password" placeholder="Введите пароль" autocomplete="off">
+        </div>
         <button class="btn btn-gold btn-block" onclick="doLogin()">Войти</button>
-        <div style="margin-top:14px;text-align:center;font-size:.72rem;color:#a9b8cc"><i>Председатель: 2347 / 2203</i></div>
       </div>
     </div>
   </div>
 </div>
 
+<!-- MAIN APP -->
 <div id="mainScreen" class="hidden">
   <div class="app">
     <div class="header">
       <div class="logo"><h1>ГУ СВС</h1><p>Государственные услуги • Система управления</p></div>
-      <div class="user-chip">👤 <span id="curName">—</span><button onclick="doLogout()">Выйти</button></div>
+      <div class="user-chip">
+        <span id="headerAvatar"></span>
+        👤 <span id="curName">—</span>
+        <button onclick="openProfile()">⚙️ Профиль</button>
+        <button onclick="doLogout()">Выйти</button>
+      </div>
     </div>
     <div class="main" id="roleContent"></div>
   </div>
 </div>
 
+<!-- MODALS -->
 <div id="checkoutModal" class="overlay hidden"></div>
 <div id="reviewModal" class="overlay hidden"></div>
 <div id="editDocModal" class="overlay hidden"></div>
 <div id="personalDocModal" class="overlay hidden"></div>
+<div id="profileModal" class="overlay hidden"></div>
 <div id="photoView" class="photo-view hidden" onclick="this.classList.add('hidden')"></div>
 <div id="toastBox"></div>
 
 </div>
 
 <script>
+/* ================= FIREBASE ================= */
 const firebaseConfig = {
   apiKey: "AIzaSyBlZ5ZtyTXgtXxSJAx1jOxwhTrzlHRJmo",
   authDomain: "bk-cashier.firebaseapp.com",
@@ -196,6 +208,7 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 db.goOnline();
 
+/* ================= STATE ================= */
 let currentUser = null;
 let currentRole = null;
 let cart = [];
@@ -208,9 +221,9 @@ let currentTab = 'shop';
 let reviewOrderId = null;
 let reviewStars = 0;
 let reviewPhoto = null;
-let scanner = null;
 let selectedChatUser = null;
 
+/* ================= HELPERS ================= */
 function genId(p){return p+Date.now().toString(36).toUpperCase()+Math.random().toString(36).substr(2,4).toUpperCase()}
 function toast(msg, err){
   const t=document.createElement('div');
@@ -223,37 +236,73 @@ function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function statusName(s){return{collecting:'🟡 Собирается',ready:'✅ Готов',delivered:'📦 Выдан',return:'🔄 Возврат',courier_to_pvz:'🚚 Едет в ПВЗ',courier_out:'🚚 Выехал',courier_arrived:'📍 Прибыл'}[s]||s}
 function statusClass(s){return{collecting:'st-collecting',ready:'st-ready',delivered:'st-delivered',return:'st-return',courier_to_pvz:'st-courier',courier_out:'st-courier',courier_arrived:'st-courier'}[s]||'st-collecting'}
 function showPhoto(src){if(!src)return;const v=document.getElementById('photoView');v.innerHTML=`<img src="${src}">`;v.classList.remove('hidden')}
+function isPhoneNumber(s){
+  if(!s) return false;
+  const clean=String(s).replace(/[\s\-\(\)]/g,'');
+  return /^\+?\d{10,15}$/.test(clean);
+}
+function fmtDate(s){
+  if(!s) return '—';
+  const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m) return s;
+  return `${m[3]}.${m[2]}.${m[1]}`;
+}
+function genderName(g){
+  if(g==='М') return 'Мужской';
+  if(g==='Ж') return 'Женский';
+  return g||'—';
+}
 
+/* ================= AUTH ================= */
 function doLogin(){
   const l=document.getElementById('loginInput').value.trim();
   const p=document.getElementById('passInput').value.trim();
   if(!l||!p){toast('Введите логин и пароль',true);return}
   db.ref('users').once('value',sn=>{
     let found=null;
-    sn.forEach(ch=>{const u=ch.val();if(u.login===l&&u.password===p)found={id:ch.key,...u}});
+    sn.forEach(ch=>{const u=ch.val();if(u.login===l&&u.password===p)found={key:ch.key,...u}});
     if(!found){toast('Неверный логин или пароль',true);return}
     loginSuccess(found);
   });
 }
 function loginSuccess(u){
-  currentUser=u;currentRole=u.role;
+  currentUser=u;
+  currentRole=u.role;
   document.getElementById('curName').textContent=u.fullName;
+  updateHeaderAvatar();
   document.getElementById('loginScreen').classList.add('hidden');
   document.getElementById('mainScreen').classList.remove('hidden');
-  loadAllData();renderRole();
+  loadAllData();
+  renderRole();
   toast('👋 Добро пожаловать, '+u.fullName);
+}
+function updateHeaderAvatar(){
+  const el=document.getElementById('headerAvatar');
+  if(!el) return;
+  if(currentUser&&currentUser.photoUrl){
+    el.innerHTML=`<img src="${currentUser.photoUrl}" class="avatar-mini" onclick="showPhoto('${currentUser.photoUrl}')">`;
+  }else{
+    el.innerHTML='';
+  }
 }
 function doLogout(){
   currentUser=null;currentRole=null;cart=[];currentTab='shop';
   document.getElementById('mainScreen').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
-  document.getElementById('loginInput').value='';document.getElementById('passInput').value='';
+  document.getElementById('loginInput').value='';
+  document.getElementById('passInput').value='';
+  document.getElementById('headerAvatar').innerHTML='';
   toast('Вы вышли');
 }
 
+/* ================= DATA LISTENERS ================= */
 function loadAllData(){
   db.ref('users').on('value',sn=>{
     allUsers=[];sn.forEach(ch=>allUsers.push({key:ch.key,...ch.val()}));
+    if(currentUser){
+      const fresh=allUsers.find(x=>x.key===currentUser.key);
+      if(fresh){currentUser=fresh;updateHeaderAvatar()}
+    }
     if(currentRole==='chairman') renderRole();
     if(currentRole==='client'&&currentTab==='mydocs') renderClientTab();
   });
@@ -273,7 +322,7 @@ function loadAllData(){
     if(currentRole==='courier') renderCourier();
     if(currentRole==='pvz') renderPvzOrders();
   });
-  // Документы правительства — только для председателя. Граждане НЕ видят.
+  // Общие документы — только председатель
   db.ref('common_documents').on('value',sn=>{
     allDocs=[];sn.forEach(ch=>allDocs.push({id:ch.key,...ch.val()}));
     if(currentRole==='chairman') renderDocs();
@@ -285,6 +334,7 @@ function loadAllData(){
   });
 }
 
+/* ================= ROLE ROUTER ================= */
 function renderRole(){
   const c=document.getElementById('roleContent');
   if(!currentUser){return}
@@ -296,26 +346,24 @@ function renderRole(){
   else c.innerHTML='<div class="empty">Неизвестная роль</div>';
 }
 
-/* ==================== CHAIRMAN ==================== */
+/* ================= CHAIRMAN ================= */
 function renderChairman(c){
-  const employees=allUsers.filter(u=>u.role!=='chairman');
+  const users=allUsers.filter(u=>u.role!=='chairman');
   c.innerHTML=`
     <div class="card">
-      <div class="flex-between" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <div class="card-title">👑 Панель Председателя</div>
         <div class="badge">Высшие полномочия</div>
       </div>
-      <p style="color:#4a5f7a"><strong>${esc(currentUser.fullName)}</strong> — управление пользователями, личными документами граждан и общими документами правительства.</p>
+      <p style="color:#4a5f7a"><strong>${esc(currentUser.fullName)}</strong> — управление пользователями, личными документами и внутренними документами правительства.</p>
     </div>
 
     <div class="card">
       <div class="card-title">➕ Добавить пользователя</div>
       <div class="grid2">
         <div>
-          <div class="fg"><label>Должность / Статус</label><input id="npRole" placeholder="Министр финансов / Гражданин"></div>
+          <div class="fg"><label>Должность / Статус</label><input id="npRole" placeholder="Министр / Гражданин"></div>
           <div class="fg"><label>ФИО</label><input id="npName" placeholder="Иванов Иван Иванович"></div>
-          <div class="fg"><label>Логин</label><input id="npLogin" placeholder="логин"></div>
-          <div class="fg"><label>Пароль</label><input id="npPass" placeholder="пароль"></div>
           <div class="fg"><label>Роль</label>
             <select id="npRoleSel">
               <option value="client">Гражданин</option>
@@ -328,32 +376,35 @@ function renderChairman(c){
           </div>
         </div>
         <div>
-          <div class="fg"><label>📸 Фото профиля</label>
-            <button class="btn btn-gray btn-sm" onclick="document.getElementById('npPhoto').click()">Выбрать фото</button>
-            <input type="file" id="npPhoto" accept="image/*" class="hidden" onchange="pickPhoto(event,'npPhotoPrev','npPhotoData')">
-            <div id="npPhotoPrev" style="margin-top:8px"></div>
+          <div class="fg"><label>Логин</label>
+            <input id="npLogin" placeholder="+79991234567 (гражданин) или chairman (правительство)">
+            <div style="font-size:.68rem;color:#a9b8cc;margin-top:3px">Гражданин — телефон, правительство — слово</div>
           </div>
-          <div class="fg"><label>📄 Текст приказа (внутренний)</label><textarea id="npDoc" rows="2" placeholder="Приказ о назначении..."></textarea></div>
+          <div class="fg"><label>Пароль</label><input id="npPass" placeholder="пароль (задаёт председатель)"></div>
+          <div class="fg"><label>📄 Внутренний приказ</label><textarea id="npDoc" rows="2" placeholder="Приказ о назначении..."></textarea></div>
         </div>
+      </div>
+      <div style="background:#fff8e6;border:1px solid #ffe6a8;border-radius:14px;padding:10px 14px;font-size:.78rem;color:#856404;margin-bottom:12px">
+        ℹ️ Фото профиля пользователь устанавливает самостоятельно при первом входе через «⚙️ Профиль»
       </div>
       <button class="btn btn-gold btn-block" onclick="addEmployee()">✅ Добавить</button>
     </div>
 
     <div class="card">
-      <div class="card-title">📋 Пользователи (${employees.length})</div>
-      ${employees.length===0?'<div class="empty">Пока нет пользователей</div>':employees.map(u=>`
+      <div class="card-title">📋 Пользователи (${users.length})</div>
+      ${users.length===0?'<div class="empty">Пока нет пользователей</div>':users.map(u=>`
         <div class="li">
           <div style="display:flex;align-items:center;gap:12px">
-            ${u.photoUrl?`<img src="${u.photoUrl}" class="member-photo" style="width:48px;height:48px" onclick="showPhoto('${u.photoUrl}')">`:'<div style="width:48px;height:48px;background:#e6edf6;border-radius:50%;display:flex;align-items:center;justify-content:center">📷</div>'}
+            ${u.photoUrl?`<img src="${u.photoUrl}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;cursor:pointer" onclick="showPhoto('${u.photoUrl}')">`:'<div style="width:48px;height:48px;background:#e6edf6;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem">📷</div>'}
             <div>
               <div class="lname">${esc(u.fullName)}</div>
-              <div class="ldesc"><span class="badge">${esc(u.roleTitle||getRoleName(u.role))}</span> • ${u.role}</div>
-              <div class="ldesc">Логин: ${esc(u.login)}</div>
+              <div class="ldesc"><span class="badge ${u.role==='client'?'':'badge-warn'}">${esc(u.roleTitle||getRoleName(u.role))}</span> • ${u.role}</div>
+              <div class="ldesc">Логин: <span style="font-family:monospace">${esc(u.login)}</span></div>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button class="btn btn-gray btn-sm" onclick="openEditDoc('${u.key}')">📄 Приказ</button>
-            <button class="btn btn-gray btn-sm" onclick="openPersonalDocs('${u.key}')">📎 Личные документы</button>
+            <button class="btn btn-gray btn-sm" onclick="openPersonalDocs('${u.key}')">📎 Документы</button>
             <button class="btn btn-red btn-sm" onclick="deleteUser('${u.key}')">🗑</button>
           </div>
         </div>
@@ -361,7 +412,7 @@ function renderChairman(c){
     </div>
 
     <div class="card">
-      <div class="card-title">📚 Общие документы правительства <span class="badge">недоступно гражданам</span></div>
+      <div class="card-title">📚 Общие документы правительства <span class="badge badge-warn">недоступно гражданам</span></div>
       <div style="background:#f8faff;padding:16px;border-radius:20px;margin-bottom:16px">
         <div class="fg"><label>Название</label><input id="docTitle" placeholder="Постановление №1"></div>
         <div class="fg"><label>Текст</label><textarea id="docText" rows="2" placeholder="Содержание..."></textarea></div>
@@ -378,12 +429,20 @@ function renderChairman(c){
   renderDocs();
 }
 function getRoleName(r){return{chairman:'Председатель',governor:'Правитель',courier:'Курьер',pvz:'ПВЗ',support:'Поддержка',staff:'Сотрудник',client:'Гражданин'}[r]||r}
-function pickPhoto(e,prevId,dataVar){
+
+function pickPhoto(e,prevId,dataVar,maxSize=2*1024*1024){
   const f=e.target.files[0];if(!f)return;
+  if(!f.type.startsWith('image/')){toast('Только изображения',true);return}
+  if(f.size>maxSize){toast('Файл больше 2 МБ',true);e.target.value='';return}
   const r=new FileReader();
-  r.onload=ev=>{window[dataVar]=ev.target.result;document.getElementById(prevId).innerHTML=`<img src="${ev.target.result}" class="photo-preview">`};
+  r.onload=ev=>{
+    window[dataVar]=ev.target.result;
+    const el=document.getElementById(prevId);
+    if(el) el.innerHTML=`<img src="${ev.target.result}" class="photo-preview">`;
+  };
   r.readAsDataURL(f);
 }
+
 function addEmployee(){
   const role=document.getElementById('npRoleSel').value;
   let roleTitle=document.getElementById('npRole').value.trim();
@@ -391,17 +450,27 @@ function addEmployee(){
   const login=document.getElementById('npLogin').value.trim();
   const password=document.getElementById('npPass').value.trim();
   const doc=document.getElementById('npDoc').value.trim();
-  const photo=window.npPhotoData||'';
+
   if(!fullName||!login||!password){toast('Заполните ФИО, логин и пароль',true);return}
-  if(role==='client'&&!roleTitle)roleTitle='Гражданин';
+
+  // Валидация логина
+  if(role==='client'){
+    if(!isPhoneNumber(login)){toast('Для гражданина логин должен быть номером телефона',true);return}
+  }else{
+    if(isPhoneNumber(login)){toast('Для правительства логин должен быть словом (не телефон)',true);return}
+  }
+
+  if(role==='client'&&!roleTitle) roleTitle='Гражданин';
   if(!roleTitle){toast('Укажите должность/статус',true);return}
   if(allUsers.find(u=>u.login===login)){toast('Логин занят',true);return}
+
   db.ref('users').push().set({
-    login,password,role,roleTitle,fullName,documentText:doc,documentImageData:'',photoUrl:photo
+    login, password, role, roleTitle, fullName,
+    documentText:doc, documentImageData:'',
+    photoUrl:''   // фото ставит сам пользователь
   }).then(()=>{
     toast('✅ Пользователь добавлен');
-    ['npRole','npName','npLogin','npPass','npDoc','npPhotoPrev'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';if(e)e.innerHTML=''});
-    window.npPhotoData='';
+    ['npRole','npName','npLogin','npPass','npDoc'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});
   });
 }
 function deleteUser(key){
@@ -440,8 +509,10 @@ function addCommonDoc(){
   if(!t&&!txt&&!img){toast('Заполните название, текст или фото',true);return}
   db.ref('common_documents').push().set({title:t||'Документ',text:txt,image:img,date:new Date().toLocaleString('ru-RU'),author:currentUser.fullName}).then(()=>{
     toast('✅ Опубликовано');
-    document.getElementById('docTitle').value='';document.getElementById('docText').value='';
-    document.getElementById('docPrev').innerHTML='';window.docData=null;
+    document.getElementById('docTitle').value='';
+    document.getElementById('docText').value='';
+    document.getElementById('docPrev').innerHTML='';
+    window.docData=null;
   });
 }
 function renderDocs(){
@@ -449,7 +520,7 @@ function renderDocs(){
   if(allDocs.length===0){el.innerHTML='<div class="empty">Пока нет документов</div>';return}
   el.innerHTML=allDocs.map(d=>`
     <div class="order" style="border-left-color:#1a3359">
-      <div class="flex-between" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
         <h4 style="color:#0b1e3a">${esc(d.title||'Документ')}</h4>
         ${currentRole==='chairman'?`<button class="btn btn-red btn-sm" onclick="delCommonDoc('${d.id}')">🗑</button>`:''}
       </div>
@@ -464,7 +535,7 @@ function delCommonDoc(id){
   db.ref('common_documents/'+id).remove().then(()=>toast('Удалено'));
 }
 
-/* ==================== ЛИЧНЫЕ ДОКУМЕНТЫ ГРАЖДАН ==================== */
+/* ================= ЛИЧНЫЕ ДОКУМЕНТЫ (прикрепляет председатель) ================= */
 function openPersonalDocs(key){
   window._pDocUserKey=key;
   window._pDocPhoto=null;
@@ -485,12 +556,27 @@ function renderPersonalDocsModal(){
     if(!u){m.classList.add('hidden');return}
     const docs=u.personalDocuments?Object.entries(u.personalDocuments).map(([id,d])=>({id,...d})):[];
     m.innerHTML=`
-      <div class="modal" style="max-width:540px">
+      <div class="modal" style="max-width:600px">
         <button class="modal-x" onclick="closePersonalDocs()">✕</button>
         <h3>📎 Документы: ${esc(u.fullName)}</h3>
-        <div style="background:#f8faff;padding:14px;border-radius:16px;margin-bottom:14px">
+        <div style="background:#f8faff;padding:16px;border-radius:16px;margin-bottom:14px">
+          <div class="card-title" style="font-size:1rem;margin-bottom:12px">➕ Прикрепить новый документ</div>
           <div class="fg"><label>Название документа</label><input id="pdName" placeholder="Паспорт СВС"></div>
-          <div class="fg"><label>Номер документа</label><input id="pdNumber" placeholder="1234 567890"></div>
+          <div class="grid2">
+            <div class="fg"><label>Номер документа</label><input id="pdNumber" placeholder="1234 567890"></div>
+            <div class="fg"><label>Пол</label>
+              <select id="pdGender">
+                <option value="">— Выберите —</option>
+                <option value="М">Мужской</option>
+                <option value="Ж">Женский</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg"><label>ФИО (в документе)</label><input id="pdFullName" placeholder="Иванов Иван Иванович"></div>
+          <div class="grid2">
+            <div class="fg"><label>Дата рождения</label><input id="pdBirth" type="date"></div>
+            <div class="fg"><label>Дата выдачи</label><input id="pdIssue" type="date"></div>
+          </div>
           <div class="fg"><label>Фото документа</label>
             <button class="btn btn-gray btn-sm" onclick="document.getElementById('pdPhoto').click()">📎 Загрузить фото</button>
             <input type="file" id="pdPhoto" accept="image/*" class="hidden" onchange="pickPhoto(event,'pdPhotoPrev','_pDocPhoto')">
@@ -498,18 +584,24 @@ function renderPersonalDocsModal(){
           </div>
           <button class="btn btn-green btn-block" onclick="addPersonalDoc()">➕ Прикрепить документ</button>
         </div>
-        <div style="max-height:420px;overflow-y:auto">
+        <div style="max-height:460px;overflow-y:auto">
           ${docs.length===0?'<div class="empty">Нет прикреплённых документов</div>':docs.map(d=>`
-            <div class="order" style="border-left-color:#2e9e4f">
+            <div class="order" style="border-left-color:#2e9e4f;margin-bottom:14px">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-                <div>
-                  <div style="font-weight:700;color:#0b1e3a;font-size:1rem">${esc(d.name)}</div>
+                <div style="flex:1">
+                  <div style="font-weight:700;color:#0b1e3a;font-size:1.05rem">${esc(d.name)}</div>
                   <div style="font-family:monospace;color:#1a3359;font-weight:700;margin-top:4px">№ ${esc(d.number)}</div>
                 </div>
                 <button class="btn btn-red btn-sm" onclick="deletePersonalDoc('${d.id}')">🗑</button>
               </div>
+              <div class="doc-field-grid">
+                <div>ФИО:<span>${esc(d.fullName||'—')}</span></div>
+                <div>Пол:<span>${esc(genderName(d.gender))}</span></div>
+                <div>Дата рождения:<span>${fmtDate(d.birthDate)}</span></div>
+                <div>Дата выдачи:<span>${fmtDate(d.issueDate)}</span></div>
+              </div>
               ${d.photo?`<img src="${d.photo}" style="max-width:100%;max-height:150px;border-radius:12px;cursor:pointer;margin-top:8px" onclick="showPhoto('${d.photo}')">`:''}
-              <div style="display:flex;justify-content:center;margin-top:10px">
+              <div style="display:flex;justify-content:center;margin-top:12px">
                 <div id="pdQR_${d.id}" style="background:#fff;padding:8px;border-radius:12px"></div>
               </div>
               <div style="font-size:.7rem;color:#a9b8cc;text-align:center;margin-top:6px">QR содержит данные документа</div>
@@ -517,28 +609,57 @@ function renderPersonalDocsModal(){
           `).join('')}
         </div>
       </div>`;
+    // Prefill
+    const pdFullName=document.getElementById('pdFullName');
+    if(pdFullName) pdFullName.value = u.fullName || '';
+    // Render QRs
     docs.forEach(d=>{
       const box=document.getElementById('pdQR_'+d.id);
       if(!box)return;
-      const qrData=JSON.stringify({type:'personal_document',citizen:u.fullName,login:u.login,document:d.name,number:d.number,issued:d.createdAt});
-      try{
-        if(typeof QRCode!=='undefined'){
-          new QRCode(box,{text:qrData,width:140,height:140,colorDark:"#0b1e3a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
-        }else throw new Error();
-      }catch(e){
-        const enc=encodeURIComponent(qrData);
-        box.innerHTML=`<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${enc}&color=0b1e3a&bgcolor=ffffff">`;
-      }
+      renderDocQR(box, u, d, 140);
     });
   });
+}
+function renderDocQR(box, user, doc, size){
+  const qrData=JSON.stringify({
+    type:'personal_document',
+    name: doc.name||'',
+    number: doc.number||'',
+    fullName: doc.fullName||'',
+    birthDate: doc.birthDate||'',
+    issueDate: doc.issueDate||'',
+    gender: doc.gender||'',
+    login: user.login||'',
+    issuedAt: doc.createdAt||null
+  });
+  try{
+    if(typeof QRCode!=='undefined'){
+      new QRCode(box,{text:qrData,width:size,height:size,colorDark:"#0b1e3a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+    }else throw new Error();
+  }catch(e){
+    const enc=encodeURIComponent(qrData);
+    box.innerHTML=`<img src="https://api.qrserver.com/v1/create-qr-code/?size=${size+20}x${size+20}&data=${enc}&color=0b1e3a&bgcolor=ffffff">`;
+  }
 }
 function addPersonalDoc(){
   const key=window._pDocUserKey;if(!key)return;
   const name=document.getElementById('pdName').value.trim();
   const number=document.getElementById('pdNumber').value.trim();
+  const gender=document.getElementById('pdGender').value;
+  const fullName=document.getElementById('pdFullName').value.trim();
+  const birthDate=document.getElementById('pdBirth').value;
+  const issueDate=document.getElementById('pdIssue').value;
   const photo=window._pDocPhoto||null;
   if(!name||!number){toast('Введите название и номер документа',true);return}
-  db.ref('users/'+key+'/personalDocuments').push().set({name,number,photo,createdAt:Date.now(),createdBy:currentUser.fullName}).then(()=>{
+  if(!fullName){toast('Введите ФИО',true);return}
+  if(!gender){toast('Выберите пол',true);return}
+  if(!birthDate){toast('Укажите дату рождения',true);return}
+  if(!issueDate){toast('Укажите дату выдачи',true);return}
+  db.ref('users/'+key+'/personalDocuments').push().set({
+    name, number, fullName, birthDate, issueDate, gender, photo,
+    createdAt:Date.now(),
+    createdBy:currentUser.fullName
+  }).then(()=>{
     toast('✅ Документ прикреплён');
     window._pDocPhoto=null;
     renderPersonalDocsModal();
@@ -550,7 +671,7 @@ function deletePersonalDoc(docId){
   db.ref('users/'+key+'/personalDocuments/'+docId).remove().then(()=>{toast('Удалено');renderPersonalDocsModal()});
 }
 
-/* ==================== CLIENT ==================== */
+/* ================= CLIENT ================= */
 function renderClient(c){
   if(!currentTab)currentTab='shop';
   c.innerHTML=`
@@ -566,34 +687,39 @@ function renderClient(c){
       <button class="tab ${currentTab==='support'?'active':''}" onclick="setTab('support')">💬 Поддержка</button>
     </div>
     <div id="clientTab"></div>
-    <div id="checkoutModalContent"></div>
   `;
   renderClientTab();
 }
 function setTab(t){currentTab=t;renderClient(document.getElementById('roleContent'))}
 function renderClientTab(){
   const el=document.getElementById('clientTab');if(!el)return;
-  if(currentTab==='shop'){el.innerHTML=`
-    <div class="grid-prod" id="prodGrid"></div>
-    <div class="card" style="margin-top:20px">
-      <div class="card-title">🛒 Корзина</div>
-      <div id="cartBox"></div>
-      <div class="flex-between" style="display:flex;justify-content:space-between;margin-top:12px;font-weight:800;font-size:1.1rem">
-        <span>Итого:</span><span id="cartTotal">0 ₽</span>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:14px">
-        <button class="btn btn-gold" style="flex:1" onclick="openCheckout()">💳 Оформить</button>
-        <button class="btn btn-gray" onclick="clearCart()">Очистить</button>
-      </div>
-    </div>`;renderProducts();renderCart()}
+  if(currentTab==='shop'){
+    el.innerHTML=`
+      <div class="grid-prod" id="prodGrid"></div>
+      <div class="card" style="margin-top:20px">
+        <div class="card-title">🛒 Корзина</div>
+        <div id="cartBox"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:12px;font-weight:800;font-size:1.1rem">
+          <span>Итого:</span><span id="cartTotal">0 ₽</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-gold" style="flex:1" onclick="openCheckout()">💳 Оформить</button>
+          <button class="btn btn-gray" onclick="clearCart()">Очистить</button>
+        </div>
+      </div>`;
+    renderProducts();renderCart();
+  }
   else if(currentTab==='orders'){renderClientOrders()}
-  else if(currentTab==='qr'){el.innerHTML=`
-    <div class="card">
-      <div class="card-title">📱 Ваш QR-код</div>
-      <p style="color:#7a8a9e;font-size:.85rem;margin-bottom:14px;text-align:center">Покажите в ПВЗ</p>
-      <div id="qrBox" class="qr-box"><div class="qr-ph">⏳ Загрузка...</div></div>
-      <div id="qrInfo" style="margin-top:12px"></div>
-    </div>`;renderQR()}
+  else if(currentTab==='qr'){
+    el.innerHTML=`
+      <div class="card">
+        <div class="card-title">📱 Ваш QR-код</div>
+        <p style="color:#7a8a9e;font-size:.85rem;margin-bottom:14px;text-align:center">Покажите в ПВЗ</p>
+        <div id="qrBox" class="qr-box"><div class="qr-ph">⏳ Загрузка...</div></div>
+        <div id="qrInfo" style="margin-top:12px"></div>
+      </div>`;
+    renderQR();
+  }
   else if(currentTab==='mydocs'){renderMyDocs()}
   else if(currentTab==='reviews'){renderClientReviews()}
   else if(currentTab==='support'){renderClientSupport()}
@@ -679,7 +805,7 @@ function confirmOrder(){
   db.ref().update(updates).then(()=>{
     if(pay==='now')currentUser.wallet=(currentUser.wallet||0)-total;
     cart=[];renderCart();closeCheckout();
-    document.querySelector('.wallet .amt').textContent=(currentUser.wallet||0)+' ₽';
+    const w=document.querySelector('.wallet .amt');if(w)w.textContent=(currentUser.wallet||0)+' ₽';
     toast(`✅ Заказ ${orderId} оформлен!`);
   });
 }
@@ -715,16 +841,25 @@ function renderQR(){
   if(info)info.innerHTML=`<div style="background:#f8faff;padding:12px;border-radius:12px;font-size:.85rem;text-align:center">📦 ${o.items.length} товаров<br>💰 ${o.total} ₽<br>🔑 ${o.code}</div>`;
 }
 
-/* ==================== МОИ ДОКУМЕНТЫ (гражданин) ==================== */
+/* ================= МОИ ДОКУМЕНТЫ (гражданин) ================= */
 function renderMyDocs(){
   const el=document.getElementById('clientTab');if(!el)return;
   const me=allUsers.find(u=>u.key===currentUser.key)||currentUser;
   const docs=me.personalDocuments?Object.entries(me.personalDocuments).map(([id,d])=>({id,...d})):[];
-  if(docs.length===0){el.innerHTML='<div class="empty">📭 У вас пока нет личных документов.<br><span style="font-size:.75rem">Документы прикрепляет председатель правительства.</span></div>';return}
+  if(docs.length===0){
+    el.innerHTML='<div class="empty">📭 У вас пока нет личных документов.<br><span style="font-size:.75rem">Документы прикрепляет председатель правительства.</span></div>';
+    return;
+  }
   el.innerHTML=docs.map(d=>`
     <div class="order" style="border-left-color:#2e9e4f;margin-bottom:14px">
       <div style="font-weight:700;color:#0b1e3a;font-size:1.05rem">${esc(d.name)}</div>
       <div style="font-family:monospace;color:#1a3359;font-weight:700;margin-top:4px">№ ${esc(d.number)}</div>
+      <div class="doc-field-grid">
+        <div>ФИО:<span>${esc(d.fullName||'—')}</span></div>
+        <div>Пол:<span>${esc(genderName(d.gender))}</span></div>
+        <div>Дата рождения:<span>${fmtDate(d.birthDate)}</span></div>
+        <div>Дата выдачи:<span>${fmtDate(d.issueDate)}</span></div>
+      </div>
       ${d.photo?`<img src="${d.photo}" style="max-width:100%;max-height:200px;border-radius:12px;cursor:pointer;margin-top:8px" onclick="showPhoto('${d.photo}')">`:''}
       <div style="display:flex;justify-content:center;margin-top:12px">
         <div id="myDocQR_${d.id}" style="background:#fff;padding:8px;border-radius:12px"></div>
@@ -732,14 +867,13 @@ function renderMyDocs(){
       <div style="font-size:.7rem;color:#a9b8cc;text-align:center;margin-top:6px">QR для проверки документа</div>
     </div>`).join('');
   docs.forEach(d=>{
-    const box=document.getElementById('myDocQR_'+d.id);if(!box)return;
-    const qrData=JSON.stringify({type:'personal_document',citizen:me.fullName,login:me.login,document:d.name,number:d.number,issued:d.createdAt});
-    try{
-      if(typeof QRCode!=='undefined'){new QRCode(box,{text:qrData,width:180,height:180,colorDark:"#0b1e3a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}else throw new Error();
-    }catch(e){const enc=encodeURIComponent(qrData);box.innerHTML=`<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${enc}&color=0b1e3a&bgcolor=ffffff">`}
+    const box=document.getElementById('myDocQR_'+d.id);
+    if(!box)return;
+    renderDocQR(box, me, d, 180);
   });
 }
 
+/* ================= REVIEWS ================= */
 function renderClientReviews(){
   const el=document.getElementById('clientTab');if(!el)return;
   const revs=allOrders.filter(o=>o.review).sort((a,b)=>(b.review.createdAt||0)-(a.review.createdAt||0));
@@ -776,6 +910,7 @@ function submitReview(){
   db.ref('orders/'+reviewOrderId).update({review:{stars:reviewStars,comment:c||'Без комментария',photo:reviewPhoto||null,createdAt:Date.now()}}).then(()=>{toast('✅ Спасибо за отзыв');closeReview()});
 }
 
+/* ================= SUPPORT CLIENT ================= */
 function renderClientSupport(){
   const el=document.getElementById('clientTab');if(!el)return;
   const mine=supportMsgs.filter(m=>m.userId===currentUser.key);
@@ -802,7 +937,7 @@ function sendSupMsg(){
   db.ref('support_messages').push().set({userId:currentUser.key,senderName:currentUser.fullName,text:t,sender:'client',timestamp:Date.now()}).then(()=>{inp.value=''});
 }
 
-/* ==================== COURIER ==================== */
+/* ================= COURIER ================= */
 function renderCourier(c){
   const orders=allOrders.filter(o=>o.delivery==='courier'&&['ready','courier_to_pvz','courier_out','courier_arrived'].includes(o.status));
   c.innerHTML=`
@@ -838,7 +973,7 @@ function courierDeliver(){
   db.ref('orders/'+o.id).update({status:'delivered',deliveredAt:Date.now()}).then(()=>{toast(`✅ Заказ ${o.id} выдан`);document.getElementById('courCode').value=''});
 }
 
-/* ==================== PVZ ==================== */
+/* ================= PVZ ================= */
 function renderPvz(c){
   const orders=allOrders.filter(o=>o.delivery==='pvz'&&['collecting','ready','return'].includes(o.status));
   c.innerHTML=`<div class="card">
@@ -882,7 +1017,7 @@ function pvzReturn(orderId){
 }
 function renderPvzOrders(){if(currentRole==='pvz')renderPvz(document.getElementById('roleContent'))}
 
-/* ==================== SUPPORT ==================== */
+/* ================= SUPPORT PANEL ================= */
 function renderSupport(c){
   const users=new Set(supportMsgs.map(m=>m.userId));
   c.innerHTML=`<div class="card">
@@ -925,9 +1060,79 @@ function sendSupRep(){
 }
 function renderSupportPanel(){if(currentRole==='support')renderSupport(document.getElementById('roleContent'))}
 
+/* ================= PROFILE (фото ставит сам человек) ================= */
+function openProfile(){
+  window._profPhoto=null;
+  const m=document.getElementById('profileModal');
+  m.classList.remove('hidden');
+  const photoHtml = currentUser.photoUrl
+    ? `<img src="${currentUser.photoUrl}" class="avatar-circle" id="profPhotoImg">`
+    : `<div class="avatar-placeholder" id="profPhotoImg">📷</div>`;
+  m.innerHTML=`<div class="modal">
+    <button class="modal-x" onclick="closeProfile()">✕</button>
+    <h3>⚙️ Мой профиль</h3>
+    <div style="text-align:center;margin:16px 0">
+      <div id="profPhotoPrev">${photoHtml}</div>
+      <div style="margin-top:12px">
+        <button class="btn btn-gray btn-sm" onclick="document.getElementById('profPhotoInp').click()">📸 ${currentUser.photoUrl?'Заменить фото':'Установить фото'}</button>
+        <input type="file" id="profPhotoInp" accept="image/*" class="hidden" onchange="pickProfilePhoto(event)">
+      </div>
+      <div style="font-size:.7rem;color:#a9b8cc;margin-top:6px">Рекомендуется квадратное фото до 500 КБ</div>
+    </div>
+    <div class="fg"><label>ФИО</label>
+      <div style="padding:10px 16px;background:#f8faff;border-radius:16px">${esc(currentUser.fullName)}</div>
+    </div>
+    <div class="fg"><label>Логин</label>
+      <div style="padding:10px 16px;background:#f8faff;border-radius:16px;font-family:monospace">${esc(currentUser.login)}</div>
+    </div>
+    <div class="fg"><label>Роль</label>
+      <div style="padding:10px 16px;background:#f8faff;border-radius:16px">${esc(currentUser.roleTitle||getRoleName(currentUser.role))}</div>
+    </div>
+    <button class="btn btn-green btn-block" onclick="saveProfilePhoto()">💾 Сохранить фото</button>
+  </div>`;
+}
+function closeProfile(){document.getElementById('profileModal').classList.add('hidden')}
+function pickProfilePhoto(e){
+  const f=e.target.files[0];
+  if(!f) return;
+  if(!f.type.startsWith('image/')){toast('Только изображения',true);return}
+  const r=new FileReader();
+  r.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      // Ресайз до 400x400, чтобы не забивать базу
+      const canvas=document.createElement('canvas');
+      let {width,height}=img;
+      const max=400;
+      if(width>max||height>max){
+        const ratio=Math.min(max/width,max/height);
+        width=Math.round(width*ratio);
+        height=Math.round(height*ratio);
+      }
+      canvas.width=width;canvas.height=height;
+      canvas.getContext('2d').drawImage(img,0,0,width,height);
+      const dataUrl=canvas.toDataURL('image/jpeg',0.85);
+      window._profPhoto=dataUrl;
+      document.getElementById('profPhotoPrev').innerHTML=`<img src="${dataUrl}" class="avatar-circle">`;
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
+function saveProfilePhoto(){
+  if(!window._profPhoto){toast('Выберите фото',true);return}
+  db.ref('users/'+currentUser.key+'/photoUrl').set(window._profPhoto).then(()=>{
+    currentUser.photoUrl=window._profPhoto;
+    updateHeaderAvatar();
+    toast('✅ Фото профиля обновлено');
+    closeProfile();
+    renderRole();
+  });
+}
+
+/* ================= INIT ================= */
 document.getElementById('passInput').addEventListener('keyup',e=>{if(e.key==='Enter')doLogin()});
-console.log('🏛️ ГУ СВС — версия с личными документами и QR');
-console.log('👑 Председатель: 2347 / 2203');
+console.log('🏛️ ГУ СВС — версия с профилями и полными данными документов');
 </script>
 </body>
 </html>

@@ -232,6 +232,8 @@ let reviewStars = 0;
 let reviewPhoto = null;
 let selectedChatUser = null;
 let lastSeenAlertTimestamp = 0;
+let presenceStarted = false;
+window.onlineUsers = [];
 try { lastSeenAlertTimestamp = parseInt(localStorage.getItem('lastSeenAlert') || '0') || 0; } catch(e){}
 
 /* ================= HELPERS ================= */
@@ -259,6 +261,71 @@ function fmtDate(s){
   return `${m[3]}.${m[2]}.${m[1]}`;
 }
 function genderName(g){if(g==='М')return'Мужской';if(g==='Ж')return'Женский';return g||'—'}
+function getRoleName(r){return{chairman:'Председатель',governor:'Правитель',courier:'Курьер',pvz:'ПВЗ',support:'Поддержка',staff:'Сотрудник',client:'Гражданин'}[r]||r}
+
+/* ================= ONLINE PRESENCE ================= */
+function startPresence(){
+  if(!currentUser || presenceStarted) return;
+  presenceStarted = true;
+  const myRef = db.ref('presence/'+currentUser.key);
+  db.ref('.info/connected').on('value', (snap) => {
+    if(snap.val() === true){
+      myRef.onDisconnect().remove();
+      myRef.set({
+        name: currentUser.fullName,
+        role: currentUser.role,
+        roleTitle: currentUser.roleTitle || getRoleName(currentUser.role),
+        login: currentUser.login,
+        photoUrl: currentUser.photoUrl || '',
+        onlineAt: firebase.database.ServerValue.TIMESTAMP
+      });
+    }
+  });
+}
+function stopPresence(){
+  if(!currentUser) return;
+  db.ref('presence/'+currentUser.key).remove().catch(()=>{});
+}
+function listenPresence(){
+  db.ref('presence').on('value', (snap) => {
+    const list = [];
+    snap.forEach(ch => list.push({key: ch.key, ...ch.val()}));
+    window.onlineUsers = list;
+    const cnt = document.getElementById('onlineCount');
+    if(cnt){
+      const others = list.filter(u => u.key !== (currentUser?.key || ''));
+      cnt.textContent = others.length;
+    }
+    const listEl = document.getElementById('onlineList');
+    if(listEl) renderOnlineList(list);
+  });
+}
+function renderOnlineList(list){
+  const el = document.getElementById('onlineList');
+  if(!el) return;
+  const others = list.filter(u => u.key !== (currentUser?.key || ''));
+  if(others.length === 0){
+    el.innerHTML = '<div class="empty">🟢 Пока никого нет онлайн (кроме вас)</div>';
+    return;
+  }
+  el.innerHTML = others.map(u => `
+    <div class="li">
+      <div style="display:flex;align-items:center;gap:10px">
+        ${u.photoUrl
+          ? `<img src="${u.photoUrl}" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`
+          : '<div style="width:36px;height:36px;border-radius:50%;background:#e6edf6;display:flex;align-items:center;justify-content:center;font-size:1rem">👤</div>'}
+        <div>
+          <div class="lname">
+            <span style="display:inline-block;width:8px;height:8px;background:#2e9e4f;border-radius:50%;margin-right:6px;box-shadow:0 0 0 3px rgba(46,158,79,.2)"></span>
+            ${esc(u.name||'—')}
+          </div>
+          <div class="ldesc">${esc(u.roleTitle||getRoleName(u.role))} • <span style="font-family:monospace">${esc(u.login||'')}</span></div>
+        </div>
+      </div>
+      <div class="badge" style="background:#d4f5dd;color:#1d6f2c">🟢 online</div>
+    </div>
+  `).join('');
+}
 
 /* ================= AUTH ================= */
 function doLogin(){
@@ -280,6 +347,8 @@ function loginSuccess(u){
   document.getElementById('mainScreen').classList.remove('hidden');
   loadAllData();
   renderRole();
+  startPresence();
+  listenPresence();
   toast('👋 Добро пожаловать, '+u.fullName);
 }
 function updateHeaderAvatar(){
@@ -290,6 +359,8 @@ function updateHeaderAvatar(){
   }else{ el.innerHTML=''; }
 }
 function doLogout(){
+  stopPresence();
+  presenceStarted = false;
   currentUser=null;currentRole=null;cart=[];currentTab='shop';
   document.getElementById('mainScreen').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
@@ -359,6 +430,18 @@ function renderChairman(c){
         <div class="badge">Высшие полномочия</div>
       </div>
       <p style="color:#4a5f7a"><strong>${esc(currentUser.fullName)}</strong> — управление пользователями, личными документами и системой оповещений.</p>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,#f0fff4,#e0f5e8);border-color:#2e9e4f">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div class="card-title" style="border-left-color:#2e9e4f;color:#1d6f2c">
+          🟢 Онлайн сейчас: <span id="onlineCount">0</span>
+        </div>
+        <div class="badge" style="background:#d4f5dd;color:#1d6f2c">● live</div>
+      </div>
+      <div id="onlineList" style="margin-top:8px;max-height:320px;overflow-y:auto">
+        <div class="empty">⏳ Загрузка...</div>
+      </div>
     </div>
 
     <div class="card" style="background:linear-gradient(135deg,#fff0f0,#ffe6e6);border-color:#e5484d">
@@ -439,8 +522,8 @@ function renderChairman(c){
     </div>
   `;
   renderDocs();
+  if(window.onlineUsers.length) renderOnlineList(window.onlineUsers);
 }
-function getRoleName(r){return{chairman:'Председатель',governor:'Правитель',courier:'Курьер',pvz:'ПВЗ',support:'Поддержка',staff:'Сотрудник',client:'Гражданин'}[r]||r}
 
 function pickPhoto(e,prevId,dataVar,maxSize=2*1024*1024){
   const f=e.target.files[0];if(!f)return;
@@ -695,7 +778,7 @@ function openAlertsModal(){
       <div style="background:linear-gradient(135deg,#fff0f0,#ffe0e0);border:2px solid #e5484d;border-radius:20px;padding:16px;margin-bottom:16px">
         <div style="font-weight:800;color:#b33a34;font-size:1.05rem;margin-bottom:10px">🚨 Воздушная тревога</div>
         <div class="fg">
-          <label>Видео (MP4, до 5 МБ)</label>
+          <label>Видео (MP4, до 20 МБ)</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button class="btn btn-gray btn-sm" onclick="document.getElementById('airRaidInp').click()">📁 Загрузить MP4</button>
             <input type="file" id="airRaidInp" accept="video/mp4,video/*" class="hidden" onchange="pickAlertVideo(event,'air_raid')">
@@ -709,7 +792,7 @@ function openAlertsModal(){
       <div style="background:linear-gradient(135deg,#f0fff4,#e0f5e8);border:2px solid #2e9e4f;border-radius:20px;padding:16px;margin-bottom:16px">
         <div style="font-weight:800;color:#1d6f2c;font-size:1.05rem;margin-bottom:10px">✅ Отбой тревоги</div>
         <div class="fg">
-          <label>Видео (MP4, до 5 МБ)</label>
+          <label>Видео (MP4, до 20 МБ)</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button class="btn btn-gray btn-sm" onclick="document.getElementById('allClearInp').click()">📁 Загрузить MP4</button>
             <input type="file" id="allClearInp" accept="video/mp4,video/*" class="hidden" onchange="pickAlertVideo(event,'all_clear')">
@@ -730,7 +813,8 @@ function pickAlertVideo(e, type){
   const f=e.target.files[0];
   if(!f) return;
   if(!f.type.startsWith('video/')){toast('Только видеофайлы MP4',true);e.target.value='';return}
-  if(f.size > 5*1024*1024){toast('Файл больше 5 МБ — сожмите видео',true);e.target.value='';return}
+  if(f.size > 20*1024*1024){toast('Файл больше 20 МБ — сожмите видео',true);e.target.value='';return}
+  toast('⏳ Загрузка видео...');
   const r=new FileReader();
   r.onload=ev=>{
     const dataUrl=ev.target.result;
@@ -738,8 +822,12 @@ function pickAlertVideo(e, type){
       toast('✅ Видео сохранено: '+(type==='air_raid'?'Воздушная тревога':'Отбой'));
       openAlertsModal();
     }).catch(err=>{
-      toast('❌ Ошибка сохранения (файл слишком большой?)',true);
-      console.error(err);
+      console.error('Video save error:', err);
+      let msg = '❌ Ошибка сохранения';
+      if(err.message && err.message.includes('too large')) msg = '❌ Файл слишком большой для Firebase';
+      else if(err.message && err.message.includes('permission')) msg = '❌ Нет прав на запись';
+      else if(err.message) msg = '❌ ' + err.message.slice(0, 60);
+      toast(msg, true);
     });
   };
   r.readAsDataURL(f);
@@ -763,7 +851,7 @@ function triggerAlert(type){
   });
 }
 
-/* Глобальный слушатель алертов (работает всегда, даже до логина) */
+/* Глобальный слушатель алертов */
 db.ref('alerts/active').on('value', sn => {
   const a = sn.val();
   if (!a || !a.timestamp) return;
@@ -834,7 +922,6 @@ function playAlertOverlay(alert){
 
   updateInfo();
   video.play().then(()=>{
-    // Try to unmute after a short delay
     setTimeout(()=>{
       if(video.muted){
         video.muted = false;
@@ -844,7 +931,6 @@ function playAlertOverlay(alert){
     }, 150);
   }).catch(err=>{
     console.warn('Autoplay blocked:',err);
-    // Add a big play button
     const playBtn = document.createElement('button');
     playBtn.className = 'alert-btn';
     playBtn.style.cssText += 'margin-top:16px;font-size:1.1rem;padding:14px 40px';
@@ -1314,7 +1400,7 @@ function saveProfilePhoto(){
 
 /* ================= INIT ================= */
 document.getElementById('passInput').addEventListener('keyup',e=>{if(e.key==='Enter')doLogin()});
-console.log('🏛️ ГУ СВС — версия с системой тревог');
+console.log('🏛️ ГУ СВС — версия с онлайном и тревогами');
 </script>
 </body>
 </html>

@@ -135,7 +135,20 @@ select option{background:#1a3359;color:#fff}
 .avatar-circle{width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid #f6b83d;margin:0 auto;display:block}
 .avatar-placeholder{width:120px;height:120px;border-radius:50%;background:#e6edf6;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:2.5rem;color:#a9b8cc;border:4px dashed #c3d4ec}
 
-@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}.main{padding:18px}.modal{padding:20px}}
+/* ALERT OVERLAY */
+#alertVideoOverlay{position:fixed;inset:0;z-index:9999}
+#alertVideoOverlay .alert-wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;animation:alertPulse 1s ease-in-out infinite alternate}
+#alertVideoOverlay .alert-title{color:#fff;font-size:2.2rem;font-weight:900;margin-bottom:18px;text-align:center;text-shadow:0 4px 20px rgba(0,0,0,.4);letter-spacing:2px}
+#alertVideoOverlay video{max-width:92vw;max-height:60vh;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);background:#000}
+#alertVideoOverlay .alert-info{color:#fff;margin-top:16px;font-size:1rem;font-weight:600;opacity:.9}
+#alertVideoOverlay .alert-btns{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#alertVideoOverlay .alert-btn{background:rgba(255,255,255,.2);color:#fff;border:2px solid #fff;padding:10px 24px;border-radius:40px;font-weight:700;cursor:pointer;font-size:.9rem;transition:.2s}
+#alertVideoOverlay .alert-btn:hover{background:rgba(255,255,255,.35)}
+@keyframes alertPulse{0%{background:rgba(229,72,77,.95)}100%{background:rgba(180,40,45,.95)}}
+@keyframes alertPulseGreen{0%{background:rgba(46,158,79,.95)}100%{background:rgba(30,120,60,.95)}}
+.alert-wrap.green{animation-name:alertPulseGreen!important}
+
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}.main{padding:18px}.modal{padding:20px}#alertVideoOverlay .alert-title{font-size:1.4rem}}
 @media(max-width:400px){.grid-prod{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
 </style>
 </head>
@@ -152,14 +165,8 @@ select option{background:#1a3359;color:#fff}
     <div class="main">
       <div class="card" style="max-width:440px;margin:0 auto">
         <div class="card-title">Авторизация</div>
-        <div class="fg">
-          <label>Логин</label>
-          <input id="loginInput" placeholder="Телефон для граждан / слово для правительства" autocomplete="off">
-        </div>
-        <div class="fg">
-          <label>Пароль</label>
-          <input id="passInput" type="password" placeholder="Введите пароль" autocomplete="off">
-        </div>
+        <div class="fg"><label>Логин</label><input id="loginInput" placeholder="Телефон для граждан / слово для правительства" autocomplete="off"></div>
+        <div class="fg"><label>Пароль</label><input id="passInput" type="password" placeholder="Введите пароль" autocomplete="off"></div>
         <button class="btn btn-gold btn-block" onclick="doLogin()">Войти</button>
       </div>
     </div>
@@ -188,6 +195,8 @@ select option{background:#1a3359;color:#fff}
 <div id="editDocModal" class="overlay hidden"></div>
 <div id="personalDocModal" class="overlay hidden"></div>
 <div id="profileModal" class="overlay hidden"></div>
+<div id="alertsModal" class="overlay hidden"></div>
+<div id="alertVideoOverlay" class="hidden"></div>
 <div id="photoView" class="photo-view hidden" onclick="this.classList.add('hidden')"></div>
 <div id="toastBox"></div>
 
@@ -222,6 +231,8 @@ let reviewOrderId = null;
 let reviewStars = 0;
 let reviewPhoto = null;
 let selectedChatUser = null;
+let lastSeenAlertTimestamp = 0;
+try { lastSeenAlertTimestamp = parseInt(localStorage.getItem('lastSeenAlert') || '0') || 0; } catch(e){}
 
 /* ================= HELPERS ================= */
 function genId(p){return p+Date.now().toString(36).toUpperCase()+Math.random().toString(36).substr(2,4).toUpperCase()}
@@ -247,11 +258,7 @@ function fmtDate(s){
   if(!m) return s;
   return `${m[3]}.${m[2]}.${m[1]}`;
 }
-function genderName(g){
-  if(g==='М') return 'Мужской';
-  if(g==='Ж') return 'Женский';
-  return g||'—';
-}
+function genderName(g){if(g==='М')return'Мужской';if(g==='Ж')return'Женский';return g||'—'}
 
 /* ================= AUTH ================= */
 function doLogin(){
@@ -266,8 +273,7 @@ function doLogin(){
   });
 }
 function loginSuccess(u){
-  currentUser=u;
-  currentRole=u.role;
+  currentUser=u;currentRole=u.role;
   document.getElementById('curName').textContent=u.fullName;
   updateHeaderAvatar();
   document.getElementById('loginScreen').classList.add('hidden');
@@ -281,9 +287,7 @@ function updateHeaderAvatar(){
   if(!el) return;
   if(currentUser&&currentUser.photoUrl){
     el.innerHTML=`<img src="${currentUser.photoUrl}" class="avatar-mini" onclick="showPhoto('${currentUser.photoUrl}')">`;
-  }else{
-    el.innerHTML='';
-  }
+  }else{ el.innerHTML=''; }
 }
 function doLogout(){
   currentUser=null;currentRole=null;cart=[];currentTab='shop';
@@ -322,7 +326,6 @@ function loadAllData(){
     if(currentRole==='courier') renderCourier();
     if(currentRole==='pvz') renderPvzOrders();
   });
-  // Общие документы — только председатель
   db.ref('common_documents').on('value',sn=>{
     allDocs=[];sn.forEach(ch=>allDocs.push({id:ch.key,...ch.val()}));
     if(currentRole==='chairman') renderDocs();
@@ -355,7 +358,16 @@ function renderChairman(c){
         <div class="card-title">👑 Панель Председателя</div>
         <div class="badge">Высшие полномочия</div>
       </div>
-      <p style="color:#4a5f7a"><strong>${esc(currentUser.fullName)}</strong> — управление пользователями, личными документами и внутренними документами правительства.</p>
+      <p style="color:#4a5f7a"><strong>${esc(currentUser.fullName)}</strong> — управление пользователями, личными документами и системой оповещений.</p>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,#fff0f0,#ffe6e6);border-color:#e5484d">
+      <div class="card-title" style="border-left-color:#e5484d;color:#b33a34">🚨 Система оповещения</div>
+      <p style="color:#7a3a3a;font-size:.88rem;margin-bottom:14px">
+        Объявляйте <strong>воздушную тревогу</strong> и <strong>отбой</strong> — все пользователи на сайте (кроме вас) увидят полноэкранное видео.
+        Тревога проигрывается <strong>5 раз</strong>, отбой — <strong>2 раза</strong>.
+      </p>
+      <button class="btn btn-red btn-block" onclick="openAlertsModal()">📢 Управление объявлениями</button>
     </div>
 
     <div class="card">
@@ -442,7 +454,6 @@ function pickPhoto(e,prevId,dataVar,maxSize=2*1024*1024){
   };
   r.readAsDataURL(f);
 }
-
 function addEmployee(){
   const role=document.getElementById('npRoleSel').value;
   let roleTitle=document.getElementById('npRole').value.trim();
@@ -450,24 +461,18 @@ function addEmployee(){
   const login=document.getElementById('npLogin').value.trim();
   const password=document.getElementById('npPass').value.trim();
   const doc=document.getElementById('npDoc').value.trim();
-
   if(!fullName||!login||!password){toast('Заполните ФИО, логин и пароль',true);return}
-
-  // Валидация логина
   if(role==='client'){
     if(!isPhoneNumber(login)){toast('Для гражданина логин должен быть номером телефона',true);return}
   }else{
     if(isPhoneNumber(login)){toast('Для правительства логин должен быть словом (не телефон)',true);return}
   }
-
   if(role==='client'&&!roleTitle) roleTitle='Гражданин';
   if(!roleTitle){toast('Укажите должность/статус',true);return}
   if(allUsers.find(u=>u.login===login)){toast('Логин занят',true);return}
-
   db.ref('users').push().set({
     login, password, role, roleTitle, fullName,
-    documentText:doc, documentImageData:'',
-    photoUrl:''   // фото ставит сам пользователь
+    documentText:doc, documentImageData:'', photoUrl:''
   }).then(()=>{
     toast('✅ Пользователь добавлен');
     ['npRole','npName','npLogin','npPass','npDoc'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});
@@ -535,10 +540,9 @@ function delCommonDoc(id){
   db.ref('common_documents/'+id).remove().then(()=>toast('Удалено'));
 }
 
-/* ================= ЛИЧНЫЕ ДОКУМЕНТЫ (прикрепляет председатель) ================= */
+/* ================= ЛИЧНЫЕ ДОКУМЕНТЫ ================= */
 function openPersonalDocs(key){
-  window._pDocUserKey=key;
-  window._pDocPhoto=null;
+  window._pDocUserKey=key;window._pDocPhoto=null;
   document.getElementById('personalDocModal').classList.remove('hidden');
   renderPersonalDocsModal();
 }
@@ -609,10 +613,8 @@ function renderPersonalDocsModal(){
           `).join('')}
         </div>
       </div>`;
-    // Prefill
     const pdFullName=document.getElementById('pdFullName');
     if(pdFullName) pdFullName.value = u.fullName || '';
-    // Render QRs
     docs.forEach(d=>{
       const box=document.getElementById('pdQR_'+d.id);
       if(!box)return;
@@ -657,8 +659,7 @@ function addPersonalDoc(){
   if(!issueDate){toast('Укажите дату выдачи',true);return}
   db.ref('users/'+key+'/personalDocuments').push().set({
     name, number, fullName, birthDate, issueDate, gender, photo,
-    createdAt:Date.now(),
-    createdBy:currentUser.fullName
+    createdAt:Date.now(), createdBy:currentUser.fullName
   }).then(()=>{
     toast('✅ Документ прикреплён');
     window._pDocPhoto=null;
@@ -669,6 +670,202 @@ function deletePersonalDoc(docId){
   const key=window._pDocUserKey;if(!key)return;
   if(!confirm('Удалить документ?'))return;
   db.ref('users/'+key+'/personalDocuments/'+docId).remove().then(()=>{toast('Удалено');renderPersonalDocsModal()});
+}
+
+/* ================= ALERTS SYSTEM ================= */
+function openAlertsModal(){
+  const m=document.getElementById('alertsModal');
+  m.classList.remove('hidden');
+  db.ref('alerts').once('value',sn=>{
+    const a=sn.val()||{};
+    const videos=a.videos||{};
+    const active=a.active;
+    const activeInfo = active && active.timestamp
+      ? `<div style="text-align:center;padding:12px;background:#f8faff;border-radius:14px;font-size:.85rem;margin-top:8px">
+           <div style="font-weight:700;color:${active.type==='air_raid'?'#b33a34':'#1d6f2c'}">
+             ${active.type==='air_raid'?'🚨 Воздушная тревога активна':'✅ Отбой активен'}
+           </div>
+           <div style="color:#7a8a9e;font-size:.72rem;margin-top:3px">${new Date(active.timestamp).toLocaleString('ru-RU')}</div>
+         </div>`
+      : '';
+    m.innerHTML=`<div class="modal" style="max-width:560px">
+      <button class="modal-x" onclick="closeAlertsModal()">✕</button>
+      <h3>📢 Управление объявлениями</h3>
+
+      <div style="background:linear-gradient(135deg,#fff0f0,#ffe0e0);border:2px solid #e5484d;border-radius:20px;padding:16px;margin-bottom:16px">
+        <div style="font-weight:800;color:#b33a34;font-size:1.05rem;margin-bottom:10px">🚨 Воздушная тревога</div>
+        <div class="fg">
+          <label>Видео (MP4, до 5 МБ)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-gray btn-sm" onclick="document.getElementById('airRaidInp').click()">📁 Загрузить MP4</button>
+            <input type="file" id="airRaidInp" accept="video/mp4,video/*" class="hidden" onchange="pickAlertVideo(event,'air_raid')">
+            ${videos.air_raid ? '<span class="badge" style="background:#d4f5dd;color:#1d6f2c">✅ видео загружено</span>' : '<span class="badge badge-warn">видео не загружено</span>'}
+          </div>
+          <div id="airRaidPrev" style="margin-top:8px">${videos.air_raid?`<video src="${videos.air_raid}" controls preload="metadata" style="max-width:100%;max-height:140px;border-radius:10px"></video>`:''}</div>
+        </div>
+        <button class="btn btn-red btn-block" onclick="triggerAlert('air_raid')">🚨 ОБЪЯВИТЬ ТРЕВОГУ (5 повторов)</button>
+      </div>
+
+      <div style="background:linear-gradient(135deg,#f0fff4,#e0f5e8);border:2px solid #2e9e4f;border-radius:20px;padding:16px;margin-bottom:16px">
+        <div style="font-weight:800;color:#1d6f2c;font-size:1.05rem;margin-bottom:10px">✅ Отбой тревоги</div>
+        <div class="fg">
+          <label>Видео (MP4, до 5 МБ)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-gray btn-sm" onclick="document.getElementById('allClearInp').click()">📁 Загрузить MP4</button>
+            <input type="file" id="allClearInp" accept="video/mp4,video/*" class="hidden" onchange="pickAlertVideo(event,'all_clear')">
+            ${videos.all_clear ? '<span class="badge" style="background:#d4f5dd;color:#1d6f2c">✅ видео загружено</span>' : '<span class="badge badge-warn">видео не загружено</span>'}
+          </div>
+          <div id="allClearPrev" style="margin-top:8px">${videos.all_clear?`<video src="${videos.all_clear}" controls preload="metadata" style="max-width:100%;max-height:140px;border-radius:10px"></video>`:''}</div>
+        </div>
+        <button class="btn btn-green btn-block" onclick="triggerAlert('all_clear')">✅ ОТМЕНИТЬ ТРЕВОГУ (2 повтора)</button>
+      </div>
+
+      ${activeInfo}
+    </div>`;
+  });
+}
+function closeAlertsModal(){document.getElementById('alertsModal').classList.add('hidden')}
+
+function pickAlertVideo(e, type){
+  const f=e.target.files[0];
+  if(!f) return;
+  if(!f.type.startsWith('video/')){toast('Только видеофайлы MP4',true);e.target.value='';return}
+  if(f.size > 5*1024*1024){toast('Файл больше 5 МБ — сожмите видео',true);e.target.value='';return}
+  const r=new FileReader();
+  r.onload=ev=>{
+    const dataUrl=ev.target.result;
+    db.ref('alerts/videos/'+type).set(dataUrl).then(()=>{
+      toast('✅ Видео сохранено: '+(type==='air_raid'?'Воздушная тревога':'Отбой'));
+      openAlertsModal();
+    }).catch(err=>{
+      toast('❌ Ошибка сохранения (файл слишком большой?)',true);
+      console.error(err);
+    });
+  };
+  r.readAsDataURL(f);
+}
+
+function triggerAlert(type){
+  db.ref('alerts/videos/'+type).once('value',sn=>{
+    const video=sn.val();
+    if(!video){toast('Сначала загрузите видео',true);return}
+    const playCount = type==='air_raid' ? 5 : 2;
+    db.ref('alerts/active').set({
+      type,
+      playCount,
+      timestamp: Date.now()
+    }).then(()=>{
+      toast(type==='air_raid' ? '🚨 Тревога объявлена!' : '✅ Отбой объявлен!');
+      closeAlertsModal();
+    }).catch(err=>{
+      toast('❌ Ошибка: '+err.message,true);
+    });
+  });
+}
+
+/* Глобальный слушатель алертов (работает всегда, даже до логина) */
+db.ref('alerts/active').on('value', sn => {
+  const a = sn.val();
+  if (!a || !a.timestamp) return;
+  if (a.timestamp <= lastSeenAlertTimestamp) return;
+  if (a.timestamp < Date.now() - 60000) {
+    lastSeenAlertTimestamp = a.timestamp;
+    try { localStorage.setItem('lastSeenAlert', String(a.timestamp)); } catch(e){}
+    return;
+  }
+  if (currentUser && currentUser.role === 'chairman') {
+    lastSeenAlertTimestamp = a.timestamp;
+    try { localStorage.setItem('lastSeenAlert', String(a.timestamp)); } catch(e){}
+    return;
+  }
+  db.ref('alerts/videos/' + a.type).once('value', vsn => {
+    const video = vsn.val();
+    if (!video) return;
+    lastSeenAlertTimestamp = a.timestamp;
+    try { localStorage.setItem('lastSeenAlert', String(a.timestamp)); } catch(e){}
+    playAlertOverlay({ type: a.type, playCount: a.playCount || (a.type==='air_raid'?5:2), videoUrl: video });
+  });
+});
+
+function playAlertOverlay(alert){
+  const overlay = document.getElementById('alertVideoOverlay');
+  overlay.classList.remove('hidden');
+  const isAirRaid = alert.type === 'air_raid';
+  const title = isAirRaid ? '🚨 ВОЗДУШНАЯ ТРЕВОГА' : '✅ ОТБОЙ ТРЕВОГИ';
+
+  overlay.innerHTML = `
+    <div class="alert-wrap ${isAirRaid?'':'green'}" style="background:${isAirRaid?'rgba(229,72,77,.95)':'rgba(46,158,79,.95)'}">
+      <div class="alert-title">${title}</div>
+      <video id="alertVideo" src="${alert.videoUrl}" playsinline preload="auto"></video>
+      <div class="alert-info" id="alertPlayInfo">Повтор 1 / ${alert.playCount}</div>
+      <div class="alert-btns">
+        <button class="alert-btn" id="alertSoundBtn">🔊 Включить звук</button>
+      </div>
+    </div>
+  `;
+
+  const video = document.getElementById('alertVideo');
+  const info = document.getElementById('alertPlayInfo');
+  const soundBtn = document.getElementById('alertSoundBtn');
+  let plays = 0;
+  let muted = true;
+  video.muted = true;
+
+  soundBtn.onclick = () => {
+    muted = !muted;
+    video.muted = muted;
+    soundBtn.textContent = muted ? '🔊 Включить звук' : '🔇 Выключить звук';
+  };
+
+  const updateInfo = () => { info.textContent = `Повтор ${plays+1} / ${alert.playCount}`; };
+
+  video.onended = () => {
+    plays++;
+    if (plays < alert.playCount) {
+      video.currentTime = 0;
+      updateInfo();
+      video.play().catch(err=>console.warn(err));
+    } else {
+      closeAlertOverlay();
+    }
+  };
+
+  video.onerror = () => { closeAlertOverlay(); };
+
+  updateInfo();
+  video.play().then(()=>{
+    // Try to unmute after a short delay
+    setTimeout(()=>{
+      if(video.muted){
+        video.muted = false;
+        muted = false;
+        soundBtn.textContent = '🔇 Выключить звук';
+      }
+    }, 150);
+  }).catch(err=>{
+    console.warn('Autoplay blocked:',err);
+    // Add a big play button
+    const playBtn = document.createElement('button');
+    playBtn.className = 'alert-btn';
+    playBtn.style.cssText += 'margin-top:16px;font-size:1.1rem;padding:14px 40px';
+    playBtn.textContent = '▶️ НАЧАТЬ';
+    playBtn.onclick = () => {
+      video.muted = false;
+      muted = false;
+      soundBtn.textContent = '🔇 Выключить звук';
+      video.play();
+      playBtn.remove();
+    };
+    overlay.querySelector('.alert-btns').appendChild(playBtn);
+  });
+}
+
+function closeAlertOverlay(){
+  const overlay = document.getElementById('alertVideoOverlay');
+  const video = document.getElementById('alertVideo');
+  if (video) { try{video.pause();video.src='';}catch(e){} }
+  overlay.classList.add('hidden');
+  overlay.innerHTML = '';
 }
 
 /* ================= CLIENT ================= */
@@ -841,15 +1038,11 @@ function renderQR(){
   if(info)info.innerHTML=`<div style="background:#f8faff;padding:12px;border-radius:12px;font-size:.85rem;text-align:center">📦 ${o.items.length} товаров<br>💰 ${o.total} ₽<br>🔑 ${o.code}</div>`;
 }
 
-/* ================= МОИ ДОКУМЕНТЫ (гражданин) ================= */
 function renderMyDocs(){
   const el=document.getElementById('clientTab');if(!el)return;
   const me=allUsers.find(u=>u.key===currentUser.key)||currentUser;
   const docs=me.personalDocuments?Object.entries(me.personalDocuments).map(([id,d])=>({id,...d})):[];
-  if(docs.length===0){
-    el.innerHTML='<div class="empty">📭 У вас пока нет личных документов.<br><span style="font-size:.75rem">Документы прикрепляет председатель правительства.</span></div>';
-    return;
-  }
+  if(docs.length===0){el.innerHTML='<div class="empty">📭 У вас пока нет личных документов.<br><span style="font-size:.75rem">Документы прикрепляет председатель правительства.</span></div>';return}
   el.innerHTML=docs.map(d=>`
     <div class="order" style="border-left-color:#2e9e4f;margin-bottom:14px">
       <div style="font-weight:700;color:#0b1e3a;font-size:1.05rem">${esc(d.name)}</div>
@@ -867,13 +1060,11 @@ function renderMyDocs(){
       <div style="font-size:.7rem;color:#a9b8cc;text-align:center;margin-top:6px">QR для проверки документа</div>
     </div>`).join('');
   docs.forEach(d=>{
-    const box=document.getElementById('myDocQR_'+d.id);
-    if(!box)return;
+    const box=document.getElementById('myDocQR_'+d.id);if(!box)return;
     renderDocQR(box, me, d, 180);
   });
 }
 
-/* ================= REVIEWS ================= */
 function renderClientReviews(){
   const el=document.getElementById('clientTab');if(!el)return;
   const revs=allOrders.filter(o=>o.review).sort((a,b)=>(b.review.createdAt||0)-(a.review.createdAt||0));
@@ -910,7 +1101,6 @@ function submitReview(){
   db.ref('orders/'+reviewOrderId).update({review:{stars:reviewStars,comment:c||'Без комментария',photo:reviewPhoto||null,createdAt:Date.now()}}).then(()=>{toast('✅ Спасибо за отзыв');closeReview()});
 }
 
-/* ================= SUPPORT CLIENT ================= */
 function renderClientSupport(){
   const el=document.getElementById('clientTab');if(!el)return;
   const mine=supportMsgs.filter(m=>m.userId===currentUser.key);
@@ -1060,7 +1250,7 @@ function sendSupRep(){
 }
 function renderSupportPanel(){if(currentRole==='support')renderSupport(document.getElementById('roleContent'))}
 
-/* ================= PROFILE (фото ставит сам человек) ================= */
+/* ================= PROFILE ================= */
 function openProfile(){
   window._profPhoto=null;
   const m=document.getElementById('profileModal');
@@ -1079,15 +1269,9 @@ function openProfile(){
       </div>
       <div style="font-size:.7rem;color:#a9b8cc;margin-top:6px">Рекомендуется квадратное фото до 500 КБ</div>
     </div>
-    <div class="fg"><label>ФИО</label>
-      <div style="padding:10px 16px;background:#f8faff;border-radius:16px">${esc(currentUser.fullName)}</div>
-    </div>
-    <div class="fg"><label>Логин</label>
-      <div style="padding:10px 16px;background:#f8faff;border-radius:16px;font-family:monospace">${esc(currentUser.login)}</div>
-    </div>
-    <div class="fg"><label>Роль</label>
-      <div style="padding:10px 16px;background:#f8faff;border-radius:16px">${esc(currentUser.roleTitle||getRoleName(currentUser.role))}</div>
-    </div>
+    <div class="fg"><label>ФИО</label><div style="padding:10px 16px;background:#f8faff;border-radius:16px">${esc(currentUser.fullName)}</div></div>
+    <div class="fg"><label>Логин</label><div style="padding:10px 16px;background:#f8faff;border-radius:16px;font-family:monospace">${esc(currentUser.login)}</div></div>
+    <div class="fg"><label>Роль</label><div style="padding:10px 16px;background:#f8faff;border-radius:16px">${esc(currentUser.roleTitle||getRoleName(currentUser.role))}</div></div>
     <button class="btn btn-green btn-block" onclick="saveProfilePhoto()">💾 Сохранить фото</button>
   </div>`;
 }
@@ -1100,14 +1284,12 @@ function pickProfilePhoto(e){
   r.onload=ev=>{
     const img=new Image();
     img.onload=()=>{
-      // Ресайз до 400x400, чтобы не забивать базу
       const canvas=document.createElement('canvas');
       let {width,height}=img;
       const max=400;
       if(width>max||height>max){
         const ratio=Math.min(max/width,max/height);
-        width=Math.round(width*ratio);
-        height=Math.round(height*ratio);
+        width=Math.round(width*ratio);height=Math.round(height*ratio);
       }
       canvas.width=width;canvas.height=height;
       canvas.getContext('2d').drawImage(img,0,0,width,height);
@@ -1132,7 +1314,7 @@ function saveProfilePhoto(){
 
 /* ================= INIT ================= */
 document.getElementById('passInput').addEventListener('keyup',e=>{if(e.key==='Enter')doLogin()});
-console.log('🏛️ ГУ СВС — версия с профилями и полными данными документов');
+console.log('🏛️ ГУ СВС — версия с системой тревог');
 </script>
 </body>
 </html>

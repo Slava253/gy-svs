@@ -4,10 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 <title>ГУ СВС — Государственные услуги</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<!-- Библиотеки через jsDelivr (работает в РФ без VPN) -->
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<!-- Firebase SDK через jsDelivr вместо заблокированного gstatic -->
+<script src="https://cdn.jsdelivr.net/npm/firebase@9.22.0/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@9.22.0/firebase-database-compat.js"></script>
+
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter','Segoe UI',Arial,sans-serif}
 body{background:#eef2f7;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:16px;color:#0b1e3a}
@@ -148,11 +153,18 @@ select option{background:#1a3359;color:#fff}
 @keyframes alertPulseGreen{0%{background:rgba(46,158,79,.95)}100%{background:rgba(30,120,60,.95)}}
 .alert-wrap.green{animation-name:alertPulseGreen!important}
 
+/* Connection status banner */
+#connBanner{position:fixed;top:0;left:0;right:0;padding:8px 16px;text-align:center;font-size:.8rem;font-weight:600;z-index:5000;transform:translateY(-100%);transition:transform .3s;color:#fff}
+#connBanner.show{transform:translateY(0)}
+#connBanner.offline{background:#e5484d}
+#connBanner.slow{background:#f6b83d;color:#1a1a2e}
+
 @media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}.main{padding:18px}.modal{padding:20px}#alertVideoOverlay .alert-title{font-size:1.4rem}}
 @media(max-width:400px){.grid-prod{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
 </style>
 </head>
 <body>
+<div id="connBanner"></div>
 <div id="app">
 
 <!-- LOGIN -->
@@ -203,19 +215,52 @@ select option{background:#1a3359;color:#fff}
 </div>
 
 <script>
-/* ================= FIREBASE ================= */
+/* ================= FIREBASE (через Cloudflare Worker — работает в РФ без VPN) ================= */
 const firebaseConfig = {
   apiKey: "AIzaSyBlZ5ZtyTXgtXxSJAx1jOxwhTrzlHRJmo",
   authDomain: "bk-cashier.firebaseapp.com",
-  databaseURL: "https://bk-cashier-default-rtdb.asia-southeast1.firebasedatabase.app",
+  databaseURL: "https://orange-king-2dd5.slavamorkovka724.workers.dev",
   projectId: "bk-cashier",
   storageBucket: "bk-cashier.firebasestorage.app",
   messagingSenderId: "385000840969",
   appId: "1:385000840969:web:1ec8d09176b6551dc0fdd8"
 };
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-db.goOnline();
+
+let db = null;
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  db.goOnline();
+  console.log('✅ Firebase подключён через Worker-прокси');
+} catch(e) {
+  console.error('❌ Ошибка инициализации Firebase:', e);
+  alert('Не удалось подключиться к базе данных. Проверьте Worker.');
+}
+
+/* ================= CONNECTION STATUS ================= */
+function showConnBanner(text, cls){
+  const b = document.getElementById('connBanner');
+  if(!b) return;
+  if(!text){ b.classList.remove('show'); return; }
+  b.className = cls;
+  b.textContent = text;
+  b.classList.add('show');
+}
+if(db){
+  db.ref('.info/connected').on('value', snap => {
+    if(snap.val() === true){
+      showConnBanner('');
+    } else {
+      showConnBanner('⚠️ Нет соединения с сервером. Переподключение...', 'offline');
+    }
+  });
+}
+// Индикатор медленной сети
+let netTimeout = setTimeout(()=>{
+  if(!window._firstDataLoaded){
+    showConnBanner('🐢 Медленная загрузка. Ждите...', 'slow');
+  }
+}, 5000);
 
 /* ================= STATE ================= */
 let currentUser = null;
@@ -265,7 +310,7 @@ function getRoleName(r){return{chairman:'Председатель',governor:'П�
 
 /* ================= ONLINE PRESENCE ================= */
 function startPresence(){
-  if(!currentUser || presenceStarted) return;
+  if(!currentUser || presenceStarted || !db) return;
   presenceStarted = true;
   const myRef = db.ref('presence/'+currentUser.key);
   db.ref('.info/connected').on('value', (snap) => {
@@ -283,10 +328,11 @@ function startPresence(){
   });
 }
 function stopPresence(){
-  if(!currentUser) return;
+  if(!currentUser || !db) return;
   db.ref('presence/'+currentUser.key).remove().catch(()=>{});
 }
 function listenPresence(){
+  if(!db) return;
   db.ref('presence').on('value', (snap) => {
     const list = [];
     snap.forEach(ch => list.push({key: ch.key, ...ch.val()}));
@@ -329,14 +375,19 @@ function renderOnlineList(list){
 
 /* ================= AUTH ================= */
 function doLogin(){
+  if(!db){toast('Нет соединения с базой',true);return}
   const l=document.getElementById('loginInput').value.trim();
   const p=document.getElementById('passInput').value.trim();
   if(!l||!p){toast('Введите логин и пароль',true);return}
+  toast('⏳ Проверка...');
   db.ref('users').once('value',sn=>{
     let found=null;
     sn.forEach(ch=>{const u=ch.val();if(u.login===l&&u.password===p)found={key:ch.key,...u}});
     if(!found){toast('Неверный логин или пароль',true);return}
     loginSuccess(found);
+  }).catch(err=>{
+    console.error(err);
+    toast('❌ Ошибка соединения с базой',true);
   });
 }
 function loginSuccess(u){
@@ -372,14 +423,16 @@ function doLogout(){
 
 /* ================= DATA LISTENERS ================= */
 function loadAllData(){
+  if(!db) return;
   db.ref('users').on('value',sn=>{
+    window._firstDataLoaded = true;
+    clearTimeout(netTimeout);
+    showConnBanner('');
     allUsers=[];sn.forEach(ch=>allUsers.push({key:ch.key,...ch.val()}));
     if(currentUser){
       const fresh=allUsers.find(x=>x.key===currentUser.key);
       if(fresh){currentUser=fresh;updateHeaderAvatar()}
     }
-    
-    // Обновляем ТОЛЬКО список пользователей, чтобы не сбрасывать форму
     if(currentRole==='chairman') {
        renderUsersList();
     }
@@ -603,7 +656,6 @@ function deleteUser(key){
   db.ref('users/'+key).remove().then(()=>toast('Удалён')).catch(err=>toast('Ошибка удаления',true));
 }
 
-/* ================= ОСТАЛЬНОЙ КОД БЕЗ ИЗМЕНЕНИЙ (Личные документы, Алерты, Клиент и т.д.) ================= */
 function openEditDoc(key){
   const u=allUsers.find(x=>x.key===key);if(!u)return;
   window._editKey=key;window._editImg=u.documentImageData||'';
@@ -662,7 +714,7 @@ function delCommonDoc(id){
   db.ref('common_documents/'+id).remove().then(()=>toast('Удалено'));
 }
 
-/* Дальше идут функции личных документов и алертов (они не менялись) */
+/* ================= ЛИЧНЫЕ ДОКУМЕНТЫ ================= */
 function openPersonalDocs(key){window._pDocUserKey=key;window._pDocPhoto=null;document.getElementById('personalDocModal').classList.remove('hidden');renderPersonalDocsModal()}
 function closePersonalDocs(){document.getElementById('personalDocModal').classList.add('hidden');window._pDocUserKey=null;window._pDocPhoto=null}
 function renderPersonalDocsModal(){
@@ -678,7 +730,15 @@ function renderPersonalDocsModal(){
 }
 function renderDocQR(box, user, doc, size){
   const qrData=JSON.stringify({type:'personal_document',name: doc.name||'',number: doc.number||'',fullName: doc.fullName||'',birthDate: doc.birthDate||'',issueDate: doc.issueDate||'',gender: doc.gender||'',login: user.login||'',issuedAt: doc.createdAt||null});
-  try{if(typeof QRCode!=='undefined'){new QRCode(box,{text:qrData,width:size,height:size,colorDark:"#0b1e3a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})}else throw new Error()}catch(e){const enc=encodeURIComponent(qrData);box.innerHTML=`<img src="https://api.qrserver.com/v1/create-qr-code/?size=${size+20}x${size+20}&data=${enc}&color=0b1e3a&bgcolor=ffffff">`}
+  try{
+    if(typeof QRCode!=='undefined'){
+      new QRCode(box,{text:qrData,width:size,height:size,colorDark:"#0b1e3a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})
+    }else{
+      box.innerHTML='<div style="padding:20px;color:#a9b8cc;font-size:.8rem;text-align:center">QR недоступен<br>(библиотека не загружена)</div>';
+    }
+  }catch(e){
+    box.innerHTML='<div style="padding:20px;color:#a9b8cc;font-size:.8rem;text-align:center">Ошибка QR</div>';
+  }
 }
 function addPersonalDoc(){
   const key=window._pDocUserKey;if(!key)return;
@@ -688,7 +748,7 @@ function addPersonalDoc(){
 }
 function deletePersonalDoc(docId){const key=window._pDocUserKey;if(!key)return;if(!confirm('Удалить документ?'))return;db.ref('users/'+key+'/personalDocuments/'+docId).remove().then(()=>{toast('Удалено');renderPersonalDocsModal()})}
 
-/* Алерты */
+/* ================= ALERTS ================= */
 function openAlertsModal(){
   const m=document.getElementById('alertsModal');m.classList.remove('hidden');
   db.ref('alerts').once('value',sn=>{
@@ -702,9 +762,14 @@ function pickAlertVideo(e, type){
   const f=e.target.files[0];if(!f) return;
   if(!f.type.startsWith('video/')){toast('Только видеофайлы MP4',true);e.target.value='';return}
   if(f.size > 20*1024*1024){toast('Файл больше 20 МБ — сожмите видео',true);e.target.value='';return}
-  toast('⏳ Загрузка видео...');
+  toast('⏳ Загрузка видео (может занять до минуты через прокси)...');
   const r=new FileReader();
-  r.onload=ev=>{db.ref('alerts/videos/'+type).set(ev.target.result).then(()=>{toast('✅ Видео сохранено');openAlertsModal()}).catch(err=>{toast('❌ Ошибка (файл слишком большой?)',true)})};
+  r.onload=ev=>{
+    db.ref('alerts/videos/'+type).set(ev.target.result).then(()=>{toast('✅ Видео сохранено');openAlertsModal()}).catch(err=>{
+      console.error(err);
+      toast('❌ Ошибка (файл слишком большой для Firebase?)',true)
+    })
+  };
   r.readAsDataURL(f);
 }
 function triggerAlert(type){
@@ -740,7 +805,7 @@ function playAlertOverlay(alert){
 }
 function closeAlertOverlay(){const overlay = document.getElementById('alertVideoOverlay');const video = document.getElementById('alertVideo');if (video) { try{video.pause();video.src=''}catch(e){}}overlay.classList.add('hidden');overlay.innerHTML = ''}
 
-/* CLIENT */
+/* ================= CLIENT ================= */
 function renderClient(c){
   if(!currentTab)currentTab='shop';
   c.innerHTML=`<div class="wallet" onclick="addMoney()"><span>💰 Кошелёк</span><span class="amt">${currentUser.wallet||0} ₽</span></div><div class="tabs"><button class="tab ${currentTab==='shop'?'active':''}" onclick="setTab('shop')">🛍️ Магазин</button><button class="tab ${currentTab==='orders'?'active':''}" onclick="setTab('orders')">📦 Заказы</button><button class="tab ${currentTab==='qr'?'active':''}" onclick="setTab('qr')">📱 QR-код</button><button class="tab ${currentTab==='mydocs'?'active':''}" onclick="setTab('mydocs')">📎 Мои документы</button><button class="tab ${currentTab==='reviews'?'active':''}" onclick="setTab('reviews')">⭐ Отзывы</button><button class="tab ${currentTab==='support'?'active':''}" onclick="setTab('support')">💬 Поддержка</button></div><div id="clientTab"></div>`;
@@ -767,7 +832,7 @@ function renderPvzSelect(id){const sel=document.getElementById(id)||document.get
 function closeCheckout(){document.getElementById('checkoutModal').classList.add('hidden')}
 function confirmOrder(){const del=document.getElementById('chDel').value;const pay=document.getElementById('chPay').value;let addr='',pvz='',pvzAddr='';if(del==='courier'){addr=document.getElementById('chAddr').value.trim();if(!addr){toast('Введите адрес',true);return}}else{const v=document.getElementById('chPvz').value;if(!v){toast('Выберите ПВЗ',true);return}const[code,ad]=v.split('|');pvz=code;pvzAddr=ad}const total=cart.reduce((s,i)=>s+i.price*i.qty,0);if(pay==='now'&&(currentUser.wallet||0)<total){toast('Недостаточно средств',true);return}const orderId=genId('ORD');const code=String(Math.floor(100000+Math.random()*900000));const order={id:orderId,userId:currentUser.key,userLogin:currentUser.login,userFullName:currentUser.fullName,items:cart.map(i=>({name:i.name,price:i.price,qty:i.qty,image:i.image})),total,code,delivery:del,address:del==='courier'?addr:null,pvz:del==='pvz'?pvz:null,pvzAddress:del==='pvz'?pvzAddr:null,payment:pay,status:'collecting',createdAt:Date.now()};const updates={};if(pay==='now')updates['users/'+currentUser.key+'/wallet']=(currentUser.wallet||0)-total;updates['orders/'+orderId]=order;db.ref().update(updates).then(()=>{if(pay==='now')currentUser.wallet=(currentUser.wallet||0)-total;cart=[];renderCart();closeCheckout();const w=document.querySelector('.wallet .amt');if(w)w.textContent=(currentUser.wallet||0)+' ₽';toast(`✅ Заказ ${orderId} оформлен!`)})}
 function renderClientOrders(){const el=document.getElementById('clientTab');if(!el)return;const mine=allOrders.filter(o=>o.userLogin===currentUser.login);if(mine.length===0){el.innerHTML='<div class="empty">📭 Нет заказов</div>';return}el.innerHTML=mine.map(o=>`<div class="order"><div class="oh"><span style="color:#f6b83d">🆔 ${o.id}</span><span class="st ${statusClass(o.status)}">${statusName(o.status)}</span></div><div style="font-size:.85rem;margin-bottom:6px">${o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')}</div><div style="font-weight:800;margin-bottom:4px">💰 ${o.total} ₽</div><div class="code-big">🔑 ${o.code}</div>${o.pickupNumber?`<div style="text-align:center"><span class="pickup-num">📋 ${o.pickupNumber}</span></div>`:''}<div class="info-line">📦 ${o.delivery==='courier'?'🚚 Курьер':'🏪 ПВЗ'}</div>${o.address?`<div class="info-line">📍 ${esc(o.address)}</div>`:''}${o.pvz?`<div class="info-line">📍 ПВЗ: <span>${esc(o.pvz)}</span></div>`:''}<div class="info-line">💳 ${o.payment==='now'?'Оплачено':'Оплата при получении'}</div>${o.status==='delivered'&&!o.review?`<button class="btn btn-gold btn-sm" style="margin-top:8px" onclick="openReview('${o.id}')">⭐ Оставить отзыв</button>`:''}${o.review?`<div style="margin-top:10px;padding:10px;background:#f8faff;border-radius:12px"><div style="color:#f6b83d;font-size:1.15rem">${'★'.repeat(o.review.stars)}${'☆'.repeat(5-o.review.stars)}</div><div style="font-size:.85rem">${esc(o.review.comment||'')}</div></div>`:''}</div>`).join('')}
-function renderQR(){const box=document.getElementById('qrBox');if(!box)return;const info=document.getElementById('qrInfo');const active=allOrders.filter(o=>o.userLogin===currentUser.login&&o.status!=='delivered'&&o.status!=='return');if(active.length===0){box.innerHTML='<div class="qr-ph">Нет активных заказов</div>';if(info)info.innerHTML='';return}const o=active[0];box.innerHTML='';try{if(typeof QRCode!=='undefined'){new QRCode(box,{text:JSON.stringify({orderId:o.id,code:o.code,total:o.total}),width:190,height:190,colorDark:"#1a3359",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H})}else throw new Error('no lib')}catch(e){const enc=encodeURIComponent(JSON.stringify({orderId:o.id,code:o.code,total:o.total}));box.innerHTML=`<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${enc}&color=1a3359&bgcolor=ffffff">`}if(info)info.innerHTML=`<div style="background:#f8faff;padding:12px;border-radius:12px;font-size:.85rem;text-align:center">📦 ${o.items.length} товаров<br>💰 ${o.total} ₽<br>🔑 ${o.code}</div>`}
+function renderQR(){const box=document.getElementById('qrBox');if(!box)return;const info=document.getElementById('qrInfo');const active=allOrders.filter(o=>o.userLogin===currentUser.login&&o.status!=='delivered'&&o.status!=='return');if(active.length===0){box.innerHTML='<div class="qr-ph">Нет активных заказов</div>';if(info)info.innerHTML='';return}const o=active[0];box.innerHTML='';try{if(typeof QRCode!=='undefined'){new QRCode(box,{text:JSON.stringify({orderId:o.id,code:o.code,total:o.total}),width:190,height:190,colorDark:"#1a3359",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H})}else{box.innerHTML='<div class="qr-ph">Библиотека QR не загружена</div>'}}catch(e){box.innerHTML='<div class="qr-ph">Ошибка QR</div>'}if(info)info.innerHTML=`<div style="background:#f8faff;padding:12px;border-radius:12px;font-size:.85rem;text-align:center">📦 ${o.items.length} товаров<br>💰 ${o.total} ₽<br>🔑 ${o.code}</div>`}
 function renderMyDocs(){const el=document.getElementById('clientTab');if(!el)return;const me=allUsers.find(u=>u.key===currentUser.key)||currentUser;const docs=me.personalDocuments?Object.entries(me.personalDocuments).map(([id,d])=>({id,...d})):[];if(docs.length===0){el.innerHTML='<div class="empty">📭 У вас пока нет личных документов.<br><span style="font-size:.75rem">Документы прикрепляет председатель правительства.</span></div>';return}el.innerHTML=docs.map(d=>`<div class="order" style="border-left-color:#2e9e4f;margin-bottom:14px"><div style="font-weight:700;color:#0b1e3a;font-size:1.05rem">${esc(d.name)}</div><div style="font-family:monospace;color:#1a3359;font-weight:700;margin-top:4px">№ ${esc(d.number)}</div><div class="doc-field-grid"><div>ФИО:<span>${esc(d.fullName||'—')}</span></div><div>Пол:<span>${esc(genderName(d.gender))}</span></div><div>Дата рождения:<span>${fmtDate(d.birthDate)}</span></div><div>Дата выдачи:<span>${fmtDate(d.issueDate)}</span></div></div>${d.photo?`<img src="${d.photo}" style="max-width:100%;max-height:200px;border-radius:12px;cursor:pointer;margin-top:8px" onclick="showPhoto('${d.photo}')">`:''}<div style="display:flex;justify-content:center;margin-top:12px"><div id="myDocQR_${d.id}" style="background:#fff;padding:8px;border-radius:12px"></div></div><div style="font-size:.7rem;color:#a9b8cc;text-align:center;margin-top:6px">QR для проверки документа</div></div>`).join('');docs.forEach(d=>{const box=document.getElementById('myDocQR_'+d.id);if(!box)return;renderDocQR(box, me, d, 180)})}
 function renderClientReviews(){const el=document.getElementById('clientTab');if(!el)return;const revs=allOrders.filter(o=>o.review).sort((a,b)=>(b.review.createdAt||0)-(a.review.createdAt||0));if(revs.length===0){el.innerHTML='<div class="empty">⭐ Пока нет отзывов</div>';return}el.innerHTML=revs.map(r=>`<div class="review"><div class="rh"><span class="u">👤 ${esc(r.userFullName||r.userLogin)}</span><span>${new Date(r.review.createdAt).toLocaleString('ru-RU')}</span></div><div class="rs">${'★'.repeat(r.review.stars)}${'☆'.repeat(5-r.review.stars)}</div><div class="rt">${esc(r.review.comment||'')}</div>${r.review.photo?`<img src="${r.review.photo}" onclick="showPhoto('${r.review.photo}')">`:''}</div>`).join('')}
 function openReview(orderId){reviewOrderId=orderId;reviewStars=0;reviewPhoto=null;const m=document.getElementById('reviewModal');m.classList.remove('hidden');m.innerHTML=`<div class="modal"><button class="modal-x" onclick="closeReview()">✕</button><h3>⭐ Оставить отзыв</h3><div class="stars" id="starsRow">${[1,2,3,4,5].map(n=>`<button onclick="setStars(${n})" data-n="${n}">★</button>`).join('')}</div><div class="fg"><label>Комментарий</label><textarea id="revComm" rows="3" placeholder="Ваш отзыв..."></textarea></div><div class="fg"><label>Фото</label><button class="btn btn-gray btn-sm" onclick="document.getElementById('revPhoto').click()">📎 Добавить фото</button><input type="file" id="revPhoto" accept="image/*" class="hidden" onchange="pickPhoto(event,'revPrev','reviewPhoto')"><div id="revPrev" style="margin-top:8px"></div></div><button class="btn btn-gold btn-block" onclick="submitReview()">📝 Отправить</button></div>`}
@@ -777,7 +842,7 @@ function submitReview(){if(reviewStars===0){toast('Выберите оценку
 function renderClientSupport(){const el=document.getElementById('clientTab');if(!el)return;const mine=supportMsgs.filter(m=>m.userId===currentUser.key);el.innerHTML=`<div class="card"><div class="card-title">💬 Поддержка</div><div id="supBox" style="max-height:340px;overflow-y:auto;margin-bottom:12px">${mine.length===0?'<div class="empty">Нет сообщений</div>':mine.map(m=>`<div class="msg ${m.sender==='support'?'supp':'cli'}"><div class="snd">${m.sender==='support'?'💬 Поддержка':'👤 '+esc(m.senderName||'Вы')}</div><div class="txt">${esc(m.text)}</div><div class="tm">${new Date(m.timestamp).toLocaleString('ru-RU')}</div></div>`).join('')}</div><div style="display:flex;gap:8px"><input id="supInput" placeholder="Сообщение..." onkeyup="if(event.key==='Enter')sendSupMsg()"><button class="btn btn-gold" onclick="sendSupMsg()">📤</button></div></div>`;const box=document.getElementById('supBox');if(box)box.scrollTop=box.scrollHeight}
 function sendSupMsg(){const inp=document.getElementById('supInput');if(!inp)return;const t=inp.value.trim();if(!t)return;db.ref('support_messages').push().set({userId:currentUser.key,senderName:currentUser.fullName,text:t,sender:'client',timestamp:Date.now()}).then(()=>{inp.value=''})}
 
-/* COURIER, PVZ, SUPPORT, PROFILE - без изменений */
+/* ================= COURIER, PVZ, SUPPORT, PROFILE ================= */
 function renderCourier(c){
   const orders=allOrders.filter(o=>o.delivery==='courier'&&['ready','courier_to_pvz','courier_out','courier_arrived'].includes(o.status));
   c.innerHTML=`<div class="card"><div class="card-title">🚚 Заказы для доставки</div>${orders.length===0?'<div class="empty">📭 Нет заказов</div>':orders.map(o=>`<div class="order" style="border-left-color:#2196F3"><div class="oh"><span style="color:#f6b83d">🆔 ${o.id}</span><span class="st ${statusClass(o.status)}">${statusName(o.status)}</span></div><div class="info-line">👤 ${esc(o.userFullName||'')}</div><div class="info-line">📍 ${esc(o.address||'')}</div><div style="margin:6px 0">${o.items.map(i=>`<div class="item-row"><div class="ii">${esc(i.name)} × ${i.qty}</div><div>${i.price*i.qty} ₽</div></div>`).join('')}</div><div style="font-weight:800;margin:6px 0">💰 ${o.total} ₽</div><div class="code-big" style="font-size:1.3rem;letter-spacing:4px">🔑 ${o.code}</div>${o.status==='ready'?`<button class="btn btn-block" style="margin-top:6px;background:#2196F3" onclick="courierStep('${o.id}','courier_to_pvz')">🚚 Еду на ПВЗ</button>`:''}${o.status==='courier_to_pvz'?`<button class="btn btn-gold btn-block" style="margin-top:6px" onclick="courierStep('${o.id}','courier_out')">🚚 Выезжаю</button>`:''}${o.status==='courier_out'?`<button class="btn btn-green btn-block" style="margin-top:6px" onclick="courierStep('${o.id}','courier_arrived')">📍 Прибыл</button>`:''}</div>`).join('')}</div><div class="card"><div class="card-title">📤 Выдать заказ по коду</div><div class="scan-input"><input id="courCode" placeholder="Введите 6-значный код" maxlength="6"><button class="btn btn-green" onclick="courierDeliver()">Выдать</button></div></div>`;
@@ -818,7 +883,7 @@ function saveProfilePhoto(){
   db.ref('users/'+currentUser.key+'/photoUrl').set(window._profPhoto).then(()=>{currentUser.photoUrl=window._profPhoto;updateHeaderAvatar();toast('✅ Фото профиля обновлено');closeProfile();renderRole()})
 }
 document.getElementById('passInput').addEventListener('keyup',e=>{if(e.key==='Enter')doLogin()});
-console.log('🏛️ ГУ СВС — версия с онлайном и тревогами');
+console.log('🏛️ ГУ СВС — версия через Cloudflare Worker (без VPN)');
 </script>
 </body>
 </html>
